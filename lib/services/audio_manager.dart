@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scripturesongs/models/catalog_models.dart';
 
 class AudioManager {
@@ -19,6 +21,8 @@ class AudioManager {
       total: Duration.zero,
     ),
   );
+
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
 
   AudioManager() {
     _init();
@@ -84,42 +88,45 @@ class AudioManager {
   }
 
   void _listenForSequenceState() {
-    _audioPlayer.sequenceStateStream.listen((sequenceState) {
-      final currentItem = sequenceState.currentSource;
-      if (currentItem?.tag is MediaItem) {
-        currentSongNotifier.value = currentItem!.tag as MediaItem;
-      }
+    _subscriptions.add(
+      _audioPlayer.sequenceStateStream.listen((sequenceState) {
+        final currentItem = sequenceState.currentSource;
+        if (currentItem?.tag is MediaItem) {
+          currentSongNotifier.value = currentItem!.tag as MediaItem;
+        }
 
-      final currentIndex = sequenceState.currentIndex;
-      isFirstSongNotifier.value = currentIndex == 0;
-      isLastSongNotifier.value =
-          currentIndex == sequenceState.sequence.length - 1;
-    });
+        final currentIndex = sequenceState.currentIndex;
+        isFirstSongNotifier.value = currentIndex == 0;
+        isLastSongNotifier.value =
+            currentIndex == sequenceState.sequence.length - 1;
+      }),
+    );
   }
 
   void _listenForPlayerState() {
-    _audioPlayer.playerStateStream.listen((playerState) {
-      final isPlaying = playerState.playing;
-      final processingState = playerState.processingState;
+    _subscriptions.add(
+      _audioPlayer.playerStateStream.listen((playerState) {
+        final isPlaying = playerState.playing;
+        final processingState = playerState.processingState;
 
-      // Detect when playback reaches the end
-      if (processingState == ProcessingState.completed) {
-        if (_audioPlayer.loopMode == LoopMode.off &&
-            _audioPlayer.currentIndex == _audioPlayer.sequence.length - 1) {
-          _audioPlayer.seek(Duration.zero, index: 0);
-          _audioPlayer.pause();
+        if (processingState == ProcessingState.completed) {
+          if (_audioPlayer.loopMode == LoopMode.off &&
+              _audioPlayer.currentIndex == _audioPlayer.sequence.length - 1) {
+            _audioPlayer.seek(Duration.zero, index: 0);
+            _audioPlayer.pause();
+          }
         }
-      }
 
-      if (processingState == ProcessingState.loading ||
-          processingState == ProcessingState.buffering) {
-        playButtonNotifier.value = ButtonState.loading;
-      } else if (!isPlaying) {
-        playButtonNotifier.value = ButtonState.paused;
-      } else {
-        playButtonNotifier.value = ButtonState.playing;
-      }
-    });
+        if (processingState == ProcessingState.loading ||
+            processingState == ProcessingState.buffering) {
+          playButtonNotifier.value = ButtonState.loading;
+        } else if (!isPlaying) {
+          playButtonNotifier.value = ButtonState.paused;
+        } else {
+          playButtonNotifier.value = ButtonState.playing;
+        }
+      }),
+    );
   }
 
   // --- Controls ---
@@ -141,7 +148,6 @@ class AudioManager {
     return false;
   }
 
-  // Changed to an async Future so we can wait for the seek to finish before playing.
   Future<void> seekToStats(int index) async =>
       await _audioPlayer.seek(Duration.zero, index: index);
 
@@ -161,45 +167,67 @@ class AudioManager {
   }
 
   void _listenForLoopMode() {
-    _audioPlayer.loopModeStream.listen((mode) {
-      loopModeNotifier.value = mode;
-    });
+    _subscriptions.add(
+      _audioPlayer.loopModeStream.listen((mode) {
+        loopModeNotifier.value = mode;
+      }),
+    );
   }
 
   void _listenForPosition() {
-    _audioPlayer.positionStream.listen((position) {
-      final old = progressNotifier.value;
-      progressNotifier.value = ProgressBarState(
-        current: position,
-        buffered: old.buffered,
-        total: old.total,
-      );
-    });
+    // High-resolution (~100–150ms) position stream for crisp lyric phrase cues.
+    final stream = _audioPlayer.createPositionStream(
+      minPeriod: const Duration(milliseconds: 100),
+      maxPeriod: const Duration(milliseconds: 150),
+    );
+    _subscriptions.add(
+      stream.listen((position) {
+        final old = progressNotifier.value;
+        if (old.current == position) return;
+        progressNotifier.value = ProgressBarState(
+          current: position,
+          buffered: old.buffered,
+          total: old.total,
+        );
+      }),
+    );
   }
 
   void _listenForBufferedPosition() {
-    _audioPlayer.bufferedPositionStream.listen((buffered) {
-      final old = progressNotifier.value;
-      progressNotifier.value = ProgressBarState(
-        current: old.current,
-        buffered: buffered,
-        total: old.total,
-      );
-    });
+    _subscriptions.add(
+      _audioPlayer.bufferedPositionStream.listen((buffered) {
+        final old = progressNotifier.value;
+        if (old.buffered == buffered) return;
+        progressNotifier.value = ProgressBarState(
+          current: old.current,
+          buffered: buffered,
+          total: old.total,
+        );
+      }),
+    );
   }
 
   void _listenForDuration() {
-    _audioPlayer.durationStream.listen((total) {
-      final old = progressNotifier.value;
-      progressNotifier.value = ProgressBarState(
-        current: old.current,
-        buffered: old.buffered,
-        total: total ?? Duration.zero,
-      );
-    });
+    _subscriptions.add(
+      _audioPlayer.durationStream.listen((total) {
+        final nextTotal = total ?? Duration.zero;
+        final old = progressNotifier.value;
+        if (old.total == nextTotal) return;
+        progressNotifier.value = ProgressBarState(
+          current: old.current,
+          buffered: old.buffered,
+          total: nextTotal,
+        );
+      }),
+    );
   }
 
-  void dispose() => _audioPlayer.dispose();
+  void dispose() {
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+    _audioPlayer.dispose();
+  }
 }
 
 enum ButtonState { paused, playing, loading }

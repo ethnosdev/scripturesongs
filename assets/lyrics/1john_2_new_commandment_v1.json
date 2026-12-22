@@ -1,0 +1,337 @@
+{
+  "versionId": "1john_2_new_commandment_v1",
+  "trackId": "1john_2_new_commandment",
+  "reference": "1 John 2:7-11",
+  "lines": [
+    {
+      "startMs": 0,
+      "endMs": 16120,
+      "text": "",
+      "isInstrumental": true
+    },
+    {
+      "startMs": 16120,
+      "endMs": 17740,
+      "text": "Beloved,"
+    },
+    {
+      "startMs": 18460,
+      "endMs": 22000,
+      "text": "I am not writing to you"
+    },
+    {
+      "startMs": 22540,
+      "endMs": 24740,
+      "text": "a new commandment,"
+    },
+    {
+      "startMs": 26040,
+      "endMs": 28700,
+      "text": "but an old one,"
+    },
+    {
+      "startMs": 29220,
+      "endMs": 30980,
+      "text": "which you have had"
+    },
+    {
+      "startMs": 32440,
+      "endMs": 35660,
+      "text": "from the beginning."
+    },
+    {
+      "startMs": 36400,
+      "endMs": 37800,
+      "text": "This commandment"
+    },
+    {
+      "startMs": 38340,
+      "endMs": 42320,
+      "text": "is the message you have heard."
+    },
+    {
+      "startMs": 42860,
+      "endMs": 44620,
+      "text": "Then again,"
+    },
+    {
+      "startMs": 46400,
+      "endMs": 49320,
+      "text": "I am also writing to you"
+    },
+    {
+      "startMs": 49480,
+      "endMs": 52260,
+      "text": "a new commandment,"
+    },
+    {
+      "startMs": 52880,
+      "endMs": 55040,
+      "text": "which is true in Him"
+    },
+    {
+      "startMs": 56100,
+      "endMs": 59640,
+      "text": "and also in you."
+    },
+    {
+      "startMs": 59660,
+      "endMs": 62620,
+      "text": "For the darkness is fading"
+    },
+    {
+      "startMs": 63740,
+      "endMs": 64980,
+      "text": "and the true light"
+    },
+    {
+      "startMs": 65640,
+      "endMs": 69500,
+      "text": "is already shining."
+    },
+    {
+      "startMs": 69500,
+      "endMs": 101000,
+      "text": "",
+      "isInstrumental": true
+    },
+    {
+      "startMs": 101000,
+      "endMs": 105920,
+      "text": "If anyone claims to be in the light"
+    },
+    {
+      "startMs": 106420,
+      "endMs": 108880,
+      "text": "but hates his brother,"
+    },
+    {
+      "startMs": 109380,
+      "endMs": 114000,
+      "text": "he is still in the darkness."
+    },
+    {
+      "startMs": 114560,
+      "endMs": 117000,
+      "text": "Whoever loves his brother"
+    },
+    {
+      "startMs": 118640,
+      "endMs": 121100,
+      "text": "remains in the light,"
+    },
+    {
+      "startMs": 121320,
+      "endMs": 123740,
+      "text": "and there is no cause"
+    },
+    {
+      "startMs": 123740,
+      "endMs": 127120,
+      "text": "of stumbling in him."
+    },
+    {
+      "startMs": 127200,
+      "endMs": 130280,
+      "text": "But whoever hates his brother"
+    },
+    {
+      "startMs": 131200,
+      "endMs": 132620,
+      "text": "is in the darkness"
+    },
+    {
+      "startMs": 133100,
+      "endMs": 137940,
+      "text": "and walks in the darkness."
+    },
+    {
+      "startMs": 139440,
+      "endMs": 142880,
+      "text": "He does not know where"
+    },
+    {
+      "startMs": 143700,
+      "endMs": 147460,
+      "text": "he is going,"
+    },
+    {
+      "startMs": 147760,
+      "endMs": 149360,
+      "text": "because the darkness"
+    },
+    {
+      "startMs": 150160,
+      "endMs": 153400,
+      "text": "has blinded his eyes."
+    },
+    {
+      "startMs": 153400,
+      "endMs": 175700,
+      "text": "",
+      "isInstrumental": true
+    },
+    {
+      "startMs": 175700,
+      "endMs": 177480,
+      "text": "Beloved,"
+    },
+    {
+      "startMs": 178580,
+      "endMs": 181460,
+      "text": "I am not writing to you"
+    },
+    {
+      "startMs": 181920,
+      "endMs": 184120,
+      "text": "a new commandment,"
+    },
+    {
+      "startMs": 185460,
+      "endMs": 188040,
+      "text": "but an old one,"
+    },
+    {
+      "startMs": 188640,
+      "endMs": 190280,
+      "text": "which you have had"
+    },
+    {
+      "startMs": 191740,
+      "endMs": 195260,
+      "text": "from the beginning."
+    },
+    {
+      "startMs": 196200,
+      "endMs": 197560,
+      "text": "This commandment"
+    },
+    {
+      "startMs": 198240,
+      "endMs": 202320,
+      "text": "is the message you have heard."
+    },
+    {
+      "startMs": 202880,
+      "endMs": 204140,
+      "text": "Then again,"
+    },
+    {
+      "startMs": 206560,
+      "endMs": 209240,
+      "text": "I am also writing to you"
+    },
+    {
+      "startMs": 209640,
+      "endMs": 212040,
+      "text": "a new commandment,"
+    },
+    {
+      "startMs": 213280,
+      "endMs": 215400,
+      "text": "which is true in Him"
+    },
+    {
+      "startMs": 216440,
+      "endMs": 220360,
+      "text": "and also in you."
+    },
+    {
+      "startMs": 220360,
+      "endMs": 223500,
+      "text": "For the darkness is fading"
+    },
+    {
+      "startMs": 224360,
+      "endMs": 225540,
+      "text": "and the true light"
+    },
+    {
+      "startMs": 226320,
+      "endMs": 230160,
+      "text": "is already shining."
+    },
+    {
+      "startMs": 230160,
+      "endMs": 244380,
+      "text": "",
+      "isInstrumental": true
+    },
+    {
+      "startMs": 244380,
+      "endMs": 250240,
+      "text": "If anyone claims to be in the light"
+    },
+    {
+      "startMs": 250980,
+      "endMs": 253200,
+      "text": "but hates his brother,"
+    },
+    {
+      "startMs": 253640,
+      "endMs": 257800,
+      "text": "he is still in the darkness."
+    },
+    {
+      "startMs": 259180,
+      "endMs": 261960,
+      "text": "Whoever loves his brother"
+    },
+    {
+      "startMs": 263040,
+      "endMs": 265780,
+      "text": "remains in the light,"
+    },
+    {
+      "startMs": 266340,
+      "endMs": 268780,
+      "text": "and there is no cause"
+    },
+    {
+      "startMs": 268780,
+      "endMs": 272140,
+      "text": "of stumbling in him."
+    },
+    {
+      "startMs": 272480,
+      "endMs": 276120,
+      "text": "But whoever hates his brother"
+    },
+    {
+      "startMs": 276780,
+      "endMs": 278220,
+      "text": "is in the darkness"
+    },
+    {
+      "startMs": 278820,
+      "endMs": 283520,
+      "text": "and walks in the darkness."
+    },
+    {
+      "startMs": 285260,
+      "endMs": 289380,
+      "text": "He does not know where"
+    },
+    {
+      "startMs": 290440,
+      "endMs": 292920,
+      "text": "he is going,"
+    },
+    {
+      "startMs": 294320,
+      "endMs": 296000,
+      "text": "because the darkness"
+    },
+    {
+      "startMs": 297120,
+      "endMs": 301240,
+      "text": "has blinded his eyes."
+    },
+    {
+      "startMs": 301240,
+      "endMs": 316081,
+      "text": "",
+      "isInstrumental": true
+    }
+  ]
+}

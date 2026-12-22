@@ -12,14 +12,31 @@ class Catalog {
 class Collection {
   final String id;
   final String title;
+  final String? subtitle;
+  final String? accentHex;
+  final String? motif;
   final List<Track> tracks;
-  Collection({required this.id, required this.title, required this.tracks});
 
-  factory Collection.fromJson(Map<String, dynamic> json) => Collection(
-    id: json['id'],
-    title: json['title'],
-    tracks: (json['tracks'] as List).map((t) => Track.fromJson(t)).toList(),
-  );
+  Collection({
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.accentHex,
+    this.motif,
+    required this.tracks,
+  });
+
+  factory Collection.fromJson(Map<String, dynamic> json) {
+    final style = json['style'] as Map<String, dynamic>?;
+    return Collection(
+      id: json['id'],
+      title: json['title'],
+      subtitle: json['subtitle'] as String?,
+      accentHex: style?['accent'] as String?,
+      motif: style?['motif'] as String?,
+      tracks: (json['tracks'] as List).map((t) => Track.fromJson(t)).toList(),
+    );
+  }
 }
 
 class Track {

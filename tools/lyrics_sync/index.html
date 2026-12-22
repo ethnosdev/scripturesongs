@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scripture Songs — Lyrics Sync Tool</title>
+  <style>
+    :root {
+      --bg: #12100e;
+      --surface: #1c1916;
+      --elevated: #26221e;
+      --border: #322c26;
+      --ink: #f4efe6;
+      --ink2: #a99f94;
+      --ink3: #6e665d;
+      --gold: #d4a359;
+      --burgundy: #8b3a3a;
+      --ok: #5c9a6e;
+      --warn: #d4a359;
+      --danger: #c85c5c;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Segoe UI", sans-serif;
+      font-size: 13px;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 270px 1fr 390px;
+      height: 100vh;
+      overflow: hidden;
+    }
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-family: Georgia, "Newsreader", serif;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .brand span {
+      color: var(--gold);
+      font-size: 11px;
+      font-family: inherit;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      display: block;
+      margin-top: 2px;
+    }
+    .search {
+      width: 100%;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 10px;
+      outline: none;
+    }
+    .search:focus { border-color: var(--gold); }
+    .track-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .col-heading {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink3);
+      padding: 12px 8px 6px;
+      font-weight: 600;
+    }
+    .track-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+    .track-item:hover { background: var(--elevated); }
+    .track-item.active {
+      background: rgba(212, 163, 89, 0.14);
+      border: 1px solid rgba(212, 163, 89, 0.35);
+    }
+    .badge {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink3);
+      flex-shrink: 0;
+    }
+    .badge.synced { background: var(--ok); }
+    .track-meta { min-width: 0; flex: 1; }
+    .track-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+    .track-ref {
+      color: var(--ink2);
+      font-size: 11px;
+    }
+    .track-count {
+      font-size: 10px;
+      color: var(--ink3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Center Editor */
+    .editor {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .transport {
+      padding: 14px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .transport-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .now-title {
+      font-family: Georgia, "Newsreader", serif;
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .now-sub {
+      color: var(--ink2);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: var(--elevated);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    button:hover { border-color: var(--gold); }
+    button.primary {
+      background: var(--gold);
+      color: #181410;
+      border-color: var(--gold);
+      font-weight: 600;
+    }
+    button.primary:hover { filter: brightness(1.06); }
+    button.active {
+      background: rgba(212, 163, 89, 0.2);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    button.danger { color: var(--danger); }
+    button.small { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .scrubber-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--gold);
+    }
+    .time-readout {
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
+      font-size: 12px;
+      min-width: 120px;
+      text-align: right;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--ink2);
+    }
+    .toolbar .sep { color: var(--border); }
+    .status-pill {
+      margin-left: auto;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      font-size: 11px;
+    }
+    .status-pill.dirty { border-color: var(--warn); color: var(--warn); }
+    .status-pill.saved { border-color: var(--ok); color: var(--ok); }
+
+    .lines-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 16px 80px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink3);
+      padding: 6px 6px 8px;
+      border-bottom: 1px solid var(--border);
+      z-index: 2;
+    }
+    tbody tr {
+      border-bottom: 1px solid rgba(50, 44, 38, 0.6);
+      transition: background 120ms ease;
+    }
+    tbody tr.playing-line { background: rgba(212, 163, 89, 0.12); }
+    tbody tr.tap-target { outline: 1px solid rgba(92, 154, 110, 0.8); background: rgba(92, 154, 110, 0.08); }
+    tbody td { padding: 5px 5px; vertical-align: middle; }
+    .idx-cell {
+      color: var(--ink3);
+      width: 28px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      padding-right: 8px;
+    }
+    .time-cell {
+      white-space: nowrap;
+      width: 175px;
+    }
+    .time-input {
+      width: 82px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .text-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+    .text-input:focus, .time-input:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .text-input.inst {
+      color: var(--ink3);
+      font-style: italic;
+    }
+    .row-actions {
+      white-space: nowrap;
+      display: flex;
+      gap: 4px;
+    }
+    .hints {
+      padding: 8px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      color: var(--ink2);
+      font-size: 11px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    kbd {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+      color: var(--ink);
+    }
+
+    /* Live Preview */
+    .preview {
+      background: radial-gradient(circle at 50% 25%, rgba(125, 50, 56, 0.45), #12100e 72%);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .preview-header {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--ink2);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      z-index: 2;
+    }
+    .preview-stage {
+      flex: 1;
+      overflow-y: auto;
+      padding: 40vh 26px;
+      scroll-behavior: smooth;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%);
+    }
+    .lyric-preview-line {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+      padding: 10px 8px;
+      cursor: pointer;
+      color: #f6f1e8;
+      transform-origin: center center;
+      transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 380ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform: scale(0.78);
+      opacity: 0.22;
+      filter: blur(1.4px);
+    }
+    .lyric-preview-line.near {
+      transform: scale(0.86);
+      opacity: 0.45;
+      filter: blur(0.6px);
+    }
+    .lyric-preview-line.past.near { opacity: 0.36; }
+    .lyric-preview-line.active {
+      transform: scale(1);
+      opacity: 1;
+      filter: blur(0px);
+    }
+    .dots {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f6f1e8;
+      opacity: 0.3;
+    }
+    .lyric-preview-line.active .dot {
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    .lyric-preview-line.active .dot:nth-child(2) { animation-delay: 0.25s; }
+    .lyric-preview-line.active .dot:nth-child(3) { animation-delay: 0.5s; }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 520px;
+      max-width: 92vw;
+      padding: 18px;
+    }
+    .modal h3 { margin: 0 0 8px; font-family: Georgia, serif; }
+    .modal textarea {
+      width: 100%;
+      height: 220px;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: inherit;
+      margin: 8px 0 12px;
+    }
+    .empty-msg {
+      padding: 36px;
+      text-align: center;
+      color: var(--ink2);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">Scripture Songs<span>Lyrics Sync Studio</span></div>
+        <input id="searchInput" class="search" type="search" placeholder="Filter tracks..." />
+      </div>
+      <div id="trackList" class="track-list"></div>
+    </aside>
+
+    <main class="editor">
+      <div class="transport">
+        <div class="transport-top">
+          <div>
+            <h1 id="nowTitle" class="now-title">Select a track</h1>
+            <div id="nowSub" class="now-sub">Choose a song on the left to load audio and synced lyrics.</div>
+          </div>
+          <div class="actions">
+            <button id="btnPaste">Paste Phrases</button>
+            <button id="btnShift">Shift ±ms</button>
+            <button id="btnAddLine">+ Line</button>
+            <button id="btnSave" class="primary">Save to Repo</button>
+          </div>
+        </div>
+
+        <audio id="audio" preload="auto"></audio>
+
+        <div class="scrubber-row">
+          <button id="btnPlay" class="primary">Play</button>
+          <button id="btnBack" class="small">−2s</button>
+          <button id="btnFwd" class="small">+2s</button>
+          <select id="speedSelect" style="background:var(--elevated);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:4px 6px;">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1.0×</option>
+            <option value="1.25">1.25×</option>
+          </select>
+          <input id="scrubber" type="range" min="0" max="1000" value="0" />
+          <div id="timeReadout" class="time-readout">00:00.000</div>
+        </div>
+
+        <div class="toolbar">
+          <button id="btnTapMode">Tap-to-Sync: OFF</button>
+          <button id="btnInsertInst">Insert Interlude (I)</button>
+          <button id="btnSort">Sort by Time</button>
+          <span class="sep">|</span>
+          <span id="tapTargetInfo">Target line: —</span>
+          <span id="statusPill" class="status-pill">Ready</span>
+        </div>
+      </div>
+
+      <div class="lines-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:28px">#</th>
+              <th style="width:175px">Start (MM:SS.mmm)</th>
+              <th>Phrase</th>
+              <th style="width:180px">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="linesBody"></tbody>
+        </table>
+        <div id="emptyLines" class="empty-msg">No lines yet. Click <b>Paste Phrases</b> or <b>+ Line</b> to begin.</div>
+      </div>
+
+      <div class="hints">
+        <span><kbd>Space</kbd> Tap timestamp (when Tap Mode ON)</span>
+        <span><kbd>Shift</kbd>+<kbd>Space</kbd> Play/Pause</span>
+        <span><kbd>←</kbd>/<kbd>→</kbd> Seek ±2s</span>
+        <span><kbd>I</kbd> Interlude at current time</span>
+        <span><kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> Save</span>
+      </div>
+    </main>
+
+    <section id="previewPane" class="preview">
+      <div class="preview-header">
+        <span>Live Gliding Preview</span>
+        <span id="previewMeta">—</span>
+      </div>
+      <div id="previewStage" class="preview-stage"></div>
+    </section>
+  </div>
+
+  <div id="pasteModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Paste Raw Phrases</h3>
+      <div style="color:var(--ink2);font-size:12px;">Each non-empty line becomes a phrase ready for Spacebar tap-to-sync.</div>
+      <textarea id="pasteArea" placeholder="Paul and Timothy,&#10;servants of Christ Jesus,&#10;To all the saints..."></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btnPasteCancel">Cancel</button>
+        <button id="btnPasteReplace" class="primary">Replace Lines</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      catalog: null,
+      currentVersion: null,
+      currentMeta: null,
+      lines: [],
+      dirty: false,
+      tapMode: false,
+      tapIndex: 0,
+      activeIndex: -1,
+      rafId: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const audio = $("audio");
+
+    function fmtMs(ms) {
+      const clamped = Math.max(0, Math.round(ms || 0));
+      const m = Math.floor(clamped / 60000);
+      const s = Math.floor((clamped % 60000) / 1000);
+      const rem = clamped % 1000;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(rem).padStart(3, "0")}`;
+    }
+
+    function parseMs(str) {
+      const trimmed = str.trim();
+      const match = trimmed.match(/^(\d+):(\d{1,2})(?:\.(\d{1,3}))?$/);
+      if (match) {
+        const m = parseInt(match[1], 10);
+        const s = parseInt(match[2], 10);
+        const ms = match[3] ? parseInt(match[3].padEnd(3, "0"), 10) : 0;
+        return m * 60000 + s * 1000 + ms;
+      }
+      const num = parseInt(trimmed, 10);
+      return Number.isFinite(num) && num >= 0 ? num : null;
+    }
+
+    function setStatus(text, cls = "") {
+      const pill = $("statusPill");
+      pill.textContent = text;
+      pill.className = "status-pill" + (cls ? " " + cls : "");
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      setStatus("Unsaved changes", "dirty");
+    }
+
+    async function loadCatalog() {
+      const res = await fetch("/api/catalog");
+      state.catalog = await res.json();
+      renderSidebar();
+    }
+
+    function renderSidebar() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const container = $("trackList");
+      container.innerHTML = "";
+      if (!state.catalog) return;
+
+      for (const col of state.catalog.collections) {
+        const matching = col.tracks.filter(
+          (t) =>
+            !q ||
+            t.title.toLowerCase().includes(q) ||
+            t.reference.toLowerCase().includes(q) ||
+            col.title.toLowerCase().includes(q)
+        );
+        if (matching.length === 0) continue;
+
+        const heading = document.createElement("div");
+        heading.className = "col-heading";
+        heading.textContent = col.title;
+        container.appendChild(heading);
+
+        for (const track of matching) {
+          const v = track.versions[0];
+          const el = document.createElement("div");
+          el.className = "track-item" + (state.currentVersion === v.id ? " active" : "");
+          el.innerHTML = `
+            <span class="badge ${v.hasLyrics ? "synced" : ""}"></span>
+            <div class="track-meta">
+              <div class="track-name">${escapeHtml(track.title)}</div>
+              <div class="track-ref">${escapeHtml(track.reference)}</div>
+            </div>
+            <div class="track-count">${v.hasLyrics ? v.lineCount : "—"}</div>
+          `;
+          el.onclick = () => selectTrack(col, track, v);
+          container.appendChild(el);
+        }
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function selectTrack(col, track, version) {
+      if (state.dirty && !confirm("Discard unsaved changes?")) return;
+      state.currentVersion = version.id;
+      state.currentMeta = { col, track, version };
+      state.dirty = false;
+      state.tapIndex = 0;
+      state.activeIndex = -1;
+
+      $("nowTitle").textContent = track.title;
+      $("nowSub").textContent = `${col.title} · ${track.reference} · ${version.id}`;
+      $("previewMeta").textContent = track.reference;
+
+      const accent = (col.style && col.style.accent) || "#7d3238";
+      $("previewPane").style.background =
+        `radial-gradient(circle at 50% 25%, ${accent}78, #12100e 72%)`;
+
+      setStatus("Loading…");
+      renderSidebar();
+
+      audio.src = `/api/audio/${encodeURIComponent(version.id)}`;
+      audio.load();
+
+      const res = await fetch(`/api/lyrics/${encodeURIComponent(version.id)}`);
+      const data = await res.json();
+      state.lines = Array.isArray(data.lines) ? data.lines : [];
+      renderLines();
+      renderPreview();
+      updateTapInfo();
+      setStatus(state.lines.length ? `${state.lines.length} lines loaded` : "No lyrics yet");
+    }
+
+    function updateTapInfo() {
+      $("btnTapMode").textContent = `Tap-to-Sync: ${state.tapMode ? "ON" : "OFF"}`;
+      $("btnTapMode").className = state.tapMode ? "active" : "";
+      $("tapTargetInfo").textContent =
+        state.lines.length > 0 && state.tapIndex < state.lines.length
+          ? `Target line: #${state.tapIndex + 1}`
+          : "Target line: —";
+    }
+
+    function renderLines() {
+      const body = $("linesBody");
+      body.innerHTML = "";
+      $("emptyLines").style.display = state.lines.length ? "none" : "block";
+
+      state.lines.forEach((line, idx) => {
+        const tr = document.createElement("tr");
+        if (idx === state.activeIndex) tr.classList.add("playing-line");
+        if (state.tapMode && idx === state.tapIndex) tr.classList.add("tap-target");
+
+        tr.innerHTML = `
+          <td class="idx-cell">${idx + 1}</td>
+          <td class="time-cell">
+            <input class="time-input" value="${fmtMs(line.startMs)}" data-idx="${idx}" />
+            <button class="small" data-nudge="-100" data-idx="${idx}">−100</button>
+            <button class="small" data-nudge="100" data-idx="${idx}">+100</button>
+          </td>
+          <td>
+            <input class="text-input ${line.isInstrumental ? "inst" : ""}" value="${escapeHtml(line.isInstrumental ? "[Instrumental Interlude]" : line.text)}" ${line.isInstrumental ? "readonly" : ""} data-text-idx="${idx}" />
+          </td>
+          <td>
+            <div class="row-actions">
+              <button class="small" title="Play from line" data-play="${idx}">▶</button>
+              <button class="small" title="Toggle instrumental" data-inst="${idx}">•••</button>
+              <button class="small" title="Insert line below" data-add="${idx}">+</button>
+              <button class="small danger" title="Delete line" data-del="${idx}">×</button>
+            </div>
+          </td>
+        `;
+        tr.onclick = (e) => {
+          if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") {
+            state.tapIndex = idx;
+            updateTapInfo();
+            renderLines();
+          }
+        };
+        body.appendChild(tr);
+      });
+
+      body.querySelectorAll(".time-input").forEach((inp) => {
+        inp.onchange = () => {
+          const i = parseInt(inp.dataset.idx, 10);
+          const ms = parseMs(inp.value);
+          if (ms !== null) {
+            state.lines[i].startMs = ms;
+            inp.value = fmtMs(ms);
+            markDirty();
+            renderPreview();
+          } else {
+            inp.value = fmtMs(state.lines[i].startMs);
+          }
+        };
+      });
+
+      body.querySelectorAll(".text-input").forEach((inp) => {
+        inp.oninput = () => {
+          const i = parseInt(inp.dataset.textIdx, 10);
+          if (!state.lines[i].isInstrumental) {
+            state.lines[i].text = inp.value;
+            markDirty();
+            renderPreview();
+          }
+        };
+      });
+
+      body.querySelectorAll("[data-nudge]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = parseInt(btn.dataset.idx, 10);
+          const delta = parseInt(btn.dataset.nudge, 10);
+          state.lines[i].startMs = Math.max(0, state.lines[i].startMs + delta);
+          markDirty();
+          renderLines();
+          renderPreview();
+        };
+      });
+
+      body.querySelectorAll("[data-play]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = parseInt(btn.dataset.play, 10);
+          audio.currentTime = Math.max(0, state.lines[i].startMs / 1000);
+          audio.play();
+        };
+      });
+
+      body.querySelectorAll("[data-inst]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = parseInt(btn.dataset.inst, 10);
+          state.lines[i].isInstrumental = !state.lines[i].isInstrumental;
+          if (state.lines[i].isInstrumental) state.lines[i].text = "";
+          markDirty();
+          renderLines();
+          renderPreview();
+        };
+      });
+
+      body.querySelectorAll("[data-add]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = parseInt(btn.dataset.add, 10);
+          const nextMs = Math.round(state.lines[i].startMs + 2000);
+          state.lines.splice(i + 1, 0, { startMs: nextMs, text: "" });
+          markDirty();
+          renderLines();
+          renderPreview();
+        };
+      });
+
+      body.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.onclick = () => {
+          const i = parseInt(btn.dataset.del, 10);
+          state.lines.splice(i, 1);
+          if (state.tapIndex >= state.lines.length) state.tapIndex = Math.max(0, state.lines.length - 1);
+          markDirty();
+          renderLines();
+          renderPreview();
+          updateTapInfo();
+        };
+      });
+    }
+
+    function renderPreview() {
+      const stage = $("previewStage");
+      stage.innerHTML = "";
+      state.lines.forEach((line, idx) => {
+        const el = document.createElement("div");
+        el.className = "lyric-preview-line";
+        el.dataset.idx = idx;
+        if (line.isInstrumental) {
+          el.innerHTML = `<span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>`;
+        } else {
+          el.textContent = line.text || "…";
+        }
+        el.onclick = () => {
+          audio.currentTime = Math.max(0, line.startMs / 1000);
+          audio.play();
+        };
+        stage.appendChild(el);
+      });
+      updateActivePreview(state.activeIndex, true);
+    }
+
+    function activeIndexAt(ms) {
+      if (!state.lines.length || ms < state.lines[0].startMs) return -1;
+      let lo = 0, hi = state.lines.length - 1, ans = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (state.lines[mid].startMs <= ms) { ans = mid; lo = mid + 1; }
+        else { hi = mid - 1; }
+      }
+      return ans;
+    }
+
+    function updateActivePreview(idx, forceScroll = false) {
+      const stage = $("previewStage");
+      const items = stage.querySelectorAll(".lyric-preview-line");
+      items.forEach((el, i) => {
+        el.classList.remove("active", "near", "past");
+        const diff = i - idx;
+        if (diff === 0) {
+          el.classList.add("active");
+          if (forceScroll || idx !== state.activeIndex) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        } else if (Math.abs(diff) === 1) {
+          el.classList.add("near");
+        }
+        if (diff < 0) el.classList.add("past");
+      });
+
+      const rows = $("linesBody").querySelectorAll("tr");
+      rows.forEach((tr, i) => tr.classList.toggle("playing-line", i === idx));
+    }
+
+    function tick() {
+      const ms = audio.currentTime * 1000;
+      $("timeReadout").textContent = fmtMs(ms);
+      if (audio.duration > 0) {
+        $("scrubber").value = Math.round((audio.currentTime / audio.duration) * 1000);
+      }
+      const nextActive = activeIndexAt(ms);
+      if (nextActive !== state.activeIndex) {
+        updateActivePreview(nextActive);
+        state.activeIndex = nextActive;
+      }
+      $("btnPlay").textContent = audio.paused ? "Play" : "Pause";
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    async function saveLyrics() {
+      if (!state.currentVersion) return;
+      state.lines.sort((a, b) => a.startMs - b.startMs);
+      const payload = {
+        versionId: state.currentVersion,
+        trackId: state.currentMeta.track.id,
+        reference: state.currentMeta.track.reference,
+        lines: state.lines,
+      };
+      setStatus("Saving…");
+      const res = await fetch(`/api/lyrics/${encodeURIComponent(state.currentVersion)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setStatus(body.error || "Save failed", "dirty");
+        alert("Save error: " + (body.error || "unknown"));
+        return;
+      }
+      state.dirty = false;
+      setStatus(`Saved (${body.lineCount} lines)`, "saved");
+      await loadCatalog();
+      renderLines();
+      renderPreview();
+    }
+
+    // Event bindings
+    $("searchInput").oninput = renderSidebar;
+    $("btnPlay").onclick = () => (audio.paused ? audio.play() : audio.pause());
+    $("btnBack").onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 2); };
+    $("btnFwd").onclick = () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 2); };
+    $("speedSelect").onchange = (e) => { audio.playbackRate = parseFloat(e.target.value); };
+    $("scrubber").oninput = (e) => {
+      if (audio.duration > 0) {
+        audio.currentTime = (parseInt(e.target.value, 10) / 1000) * audio.duration;
+      }
+    };
+    $("btnTapMode").onclick = () => { state.tapMode = !state.tapMode; updateTapInfo(); renderLines(); };
+    $("btnInsertInst").onclick = () => {
+      const ms = Math.round(audio.currentTime * 1000);
+      state.lines.push({ startMs: ms, text: "", isInstrumental: true });
+      state.lines.sort((a, b) => a.startMs - b.startMs);
+      markDirty();
+      renderLines();
+      renderPreview();
+    };
+    $("btnSort").onclick = () => {
+      state.lines.sort((a, b) => a.startMs - b.startMs);
+      markDirty();
+      renderLines();
+      renderPreview();
+    };
+    $("btnAddLine").onclick = () => {
+      const ms = Math.round(audio.currentTime * 1000);
+      state.lines.push({ startMs: ms, text: "" });
+      markDirty();
+      renderLines();
+      renderPreview();
+    };
+    $("btnShift").onclick = () => {
+      const val = prompt("Shift ALL lines by milliseconds (e.g. -250 or +150):", "0");
+      if (val === null) return;
+      const delta = parseInt(val, 10);
+      if (!Number.isFinite(delta)) return;
+      state.lines.forEach((l) => { l.startMs = Math.max(0, l.startMs + delta); });
+      markDirty();
+      renderLines();
+      renderPreview();
+    };
+    $("btnSave").onclick = saveLyrics;
+
+    $("btnPaste").onclick = () => $("pasteModal").classList.add("open");
+    $("btnPasteCancel").onclick = () => $("pasteModal").classList.remove("open");
+    $("btnPasteReplace").onclick = () => {
+      const raw = $("pasteArea").value;
+      const rows = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      state.lines = rows.map((text, idx) => ({ startMs: idx * 2000, text }));
+      state.tapIndex = 0;
+      $("pasteModal").classList.remove("open");
+      markDirty();
+      renderLines();
+      renderPreview();
+      updateTapInfo();
+    };
+
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveLyrics();
+        return;
+      }
+      if (typing) return;
+
+      if (e.code === "Space" && e.shiftKey) {
+        e.preventDefault();
+        audio.paused ? audio.play() : audio.pause();
+      } else if (e.code === "Space" && state.tapMode) {
+        e.preventDefault();
+        if (state.tapIndex < state.lines.length) {
+          state.lines[state.tapIndex].startMs = Math.round(audio.currentTime * 1000);
+          state.tapIndex++;
+          markDirty();
+          renderLines();
+          renderPreview();
+          updateTapInfo();
+        }
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        audio.currentTime = Math.max(0, audio.currentTime - 2);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 2);
+      } else if (e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        $("btnInsertInst").click();
+      }
+    });
+
+    loadCatalog();
+    tick();
+  </script>
+</body>
+</html>

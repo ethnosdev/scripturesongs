@@ -1,0 +1,107 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:scripturesongs/models/lyrics_models.dart';
+import 'package:scripturesongs/services/audio_manager.dart';
+import 'package:scripturesongs/ui/player/synced_lyrics_view.dart';
+import 'package:scripturesongs/ui/theme/app_theme.dart';
+import 'package:scripturesongs/ui/theme/book_cover_theme.dart';
+import 'package:scripturesongs/ui/widgets/book_cover_card.dart';
+
+void main() {
+  testWidgets('SyncedLyricsView renders lines and triggers tap-to-seek', (
+    tester,
+  ) async {
+    final progress = ValueNotifier(
+      ProgressBarState(
+        current: const Duration(milliseconds: 3000),
+        buffered: Duration.zero,
+        total: const Duration(seconds: 60),
+      ),
+    );
+    Duration? soughtTo;
+
+    final lyrics = SyncedLyrics(
+      versionId: 'v1',
+      trackId: 't1',
+      reference: 'Philippians 1:1-2',
+      lines: const [
+        LyricLine(startMs: 0, endMs: 2500, text: '', isInstrumental: true),
+        LyricLine(startMs: 2500, endMs: 5500, text: 'Paul and Timothy,'),
+        LyricLine(startMs: 5500, endMs: 9000, text: 'servants of Christ Jesus,'),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 600,
+            child: SyncedLyricsView(
+              lyrics: lyrics,
+              progressListenable: progress,
+              onSeek: (d) => soughtTo = d,
+              enableBlur: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Paul and Timothy,'), findsOneWidget);
+    expect(find.text('servants of Christ Jesus,'), findsOneWidget);
+
+    await tester.tap(find.text('servants of Christ Jesus,'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(soughtTo, const Duration(milliseconds: 5500));
+
+    progress.dispose();
+  });
+
+  testWidgets('BookCoverCard renders across micro, card, and hero sizes', (
+    tester,
+  ) async {
+    final palette = BookCoverTheme.forCollectionId('philippians');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              BookCoverCard(
+                title: 'Philippians',
+                palette: palette,
+                size: BookCoverSize.micro,
+              ),
+              SizedBox(
+                width: 180,
+                child: BookCoverCard(
+                  title: 'Philippians',
+                  subtitle: 'Epistle of Joy',
+                  eyebrow: '20 songs',
+                  palette: palette,
+                  size: BookCoverSize.card,
+                ),
+              ),
+              BookCoverCard(
+                title: 'Philippians',
+                subtitle: 'Epistle of Joy',
+                palette: palette,
+                size: BookCoverSize.hero,
+                width: 200,
+                height: 250,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('P'), findsOneWidget);
+    expect(find.text('Philippians'), findsNWidgets(2));
+    expect(find.text('EPISTLE OF JOY'), findsNWidgets(2));
+  });
+}

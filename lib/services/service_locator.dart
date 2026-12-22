@@ -3,6 +3,7 @@ import 'package:scripturesongs/app_state.dart';
 import 'package:scripturesongs/services/api_service.dart';
 import 'package:scripturesongs/services/audio_manager.dart';
 import 'package:scripturesongs/services/download_manager.dart';
+import 'package:scripturesongs/services/lyrics_service.dart';
 import 'package:scripturesongs/services/migration_service.dart';
 import 'package:scripturesongs/services/storage_service.dart';
 import 'package:scripturesongs/services/user_settings.dart';
@@ -15,6 +16,7 @@ void setupLocator() {
   getIt.registerLazySingleton<StorageService>(() => StorageService());
   getIt.registerLazySingleton<UserSettings>(() => UserSettings());
   getIt.registerLazySingleton<DownloadManager>(() => DownloadManager());
+  getIt.registerLazySingleton<LyricsService>(() => LyricsService());
   getIt.registerLazySingleton<AppState>(() => AppState(getIt<UserSettings>()));
   getIt.registerLazySingleton<AudioManager>(() => AudioManager());
   getIt.registerLazySingleton<HomeManager>(() => HomeManager());

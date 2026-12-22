@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:scripturesongs/app_state.dart';
 import 'package:scripturesongs/services/download_manager.dart';
@@ -9,8 +9,9 @@ import 'package:scripturesongs/services/migration_service.dart';
 import 'package:scripturesongs/services/service_locator.dart';
 import 'package:scripturesongs/services/user_settings.dart';
 import 'package:scripturesongs/ui/home/home_manager.dart';
-import 'package:scripturesongs/ui/home/home_screen.dart';
 import 'package:scripturesongs/ui/onboarding/onboarding_screen.dart';
+import 'package:scripturesongs/ui/shell/adaptive_shell.dart';
+import 'package:scripturesongs/ui/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,12 +51,12 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           title: 'Scripture Songs',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          ),
-          darkTheme: ThemeData.dark(),
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
           themeMode: themeMode,
-          home: showOnboarding ? const OnboardingScreen() : const HomeScreen(),
+          home: showOnboarding
+              ? const OnboardingScreen()
+              : const AdaptiveShell(),
         );
       },
     );

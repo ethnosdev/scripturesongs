@@ -3,9 +3,19 @@ import 'package:scripturesongs/models/catalog_models.dart';
 import 'package:scripturesongs/services/api_service.dart';
 import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/service_locator.dart';
+import 'package:scripturesongs/ui/theme/app_theme.dart';
+import 'package:scripturesongs/ui/theme/book_cover_theme.dart';
+import 'package:scripturesongs/ui/widgets/book_cover_card.dart';
 
 class DownloadsScreen extends StatefulWidget {
-  const DownloadsScreen({super.key});
+  final bool embedded;
+  final double bottomPadding;
+
+  const DownloadsScreen({
+    super.key,
+    this.embedded = false,
+    this.bottomPadding = 36,
+  });
 
   @override
   State<DownloadsScreen> createState() => _DownloadsScreenState();
@@ -15,12 +25,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   @override
   void initState() {
     super.initState();
-    getIt<DownloadManager>().errorNotifier.addListener(_showErrorSnackBar);
+    if (!widget.embedded) {
+      getIt<DownloadManager>().errorNotifier.addListener(_showErrorSnackBar);
+    }
   }
 
   @override
   void dispose() {
-    getIt<DownloadManager>().errorNotifier.removeListener(_showErrorSnackBar);
+    if (!widget.embedded) {
+      getIt<DownloadManager>().errorNotifier.removeListener(_showErrorSnackBar);
+    }
     super.dispose();
   }
 
@@ -37,33 +51,70 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   @override
   Widget build(BuildContext context) {
     final apiService = getIt<ApiService>();
+    final colors = EditorialColors.of(context);
+
+    final body = FutureBuilder<Catalog>(
+      future: apiService.getCatalog(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final catalog = snapshot.data!;
+        return ListView.builder(
+          padding: EdgeInsets.fromLTRB(
+            widget.embedded ? 28 : 16,
+            widget.embedded ? 28 : 12,
+            widget.embedded ? 28 : 16,
+            widget.bottomPadding,
+          ),
+          itemCount: catalog.collections.length + (widget.embedded ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (widget.embedded && index == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'OFFLINE LIBRARY',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        letterSpacing: 1.4,
+                        color: colors.inkTertiary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Downloads',
+                      style: Theme.of(context).textTheme.displayMedium,
+                    ),
+                  ],
+                ),
+              );
+            }
+            final colIndex = widget.embedded ? index - 1 : index;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: _CollectionDownloadCard(
+                collection: catalog.collections[colIndex],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (widget.embedded) return body;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Downloads')),
-      body: FutureBuilder<Catalog>(
-        future: apiService.getCatalog(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final catalog = snapshot.data!;
-          return ListView.builder(
-            itemCount: catalog.collections.length,
-            itemBuilder: (context, index) {
-              return _CollectionDownloadTile(
-                collection: catalog.collections[index],
-              );
-            },
-          );
-        },
-      ),
+      body: body,
     );
   }
 }
 
-class _CollectionDownloadTile extends StatelessWidget {
+class _CollectionDownloadCard extends StatelessWidget {
   final Collection collection;
-  const _CollectionDownloadTile({required this.collection});
+  const _CollectionDownloadCard({required this.collection});
 
   Future<void> _confirmDeleteAll(
     BuildContext context,
@@ -84,7 +135,7 @@ class _CollectionDownloadTile extends StatelessWidget {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text('Delete All'),
+              child: const Text('Delete All'),
             ),
           ],
         );
@@ -99,38 +150,100 @@ class _CollectionDownloadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final downloadManager = getIt<DownloadManager>();
+    final colors = EditorialColors.of(context);
+    final palette = BookCoverTheme.forCollection(collection);
 
-    return ExpansionTile(
-      title: Text(
-        collection.title,
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.download),
-                  label: const Text('Download All'),
-                  onPressed: () =>
-                      downloadManager.downloadCollection(collection),
+    return ValueListenableBuilder<Map<String, TrackStatus>>(
+      valueListenable: downloadManager.trackStatuses,
+      builder: (context, statuses, _) {
+        final total = collection.tracks.length;
+        final downloaded = collection.tracks
+            .where((t) => statuses[t.id] == TrackStatus.downloaded)
+            .length;
+        final allDownloaded = total > 0 && downloaded == total;
+
+        return Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              childrenPadding: const EdgeInsets.only(bottom: 10),
+              leading: BookCoverCard(
+                title: collection.title,
+                palette: palette,
+                size: BookCoverSize.micro,
+              ),
+              title: Text(
+                collection.title,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontFamily: AppTheme.displayFont,
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.delete),
-                  label: const Text('Delete All'),
-                  onPressed: () => _confirmDeleteAll(context, downloadManager),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  allDownloaded
+                      ? '$total of $total downloaded · Offline Ready'
+                      : '$downloaded of $total downloaded',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: allDownloaded ? colors.success : colors.inkSecondary,
+                  ),
                 ),
               ),
-            ],
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          label: const Text(
+                            'Download All',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onPressed: allDownloaded
+                              ? null
+                              : () => downloadManager.downloadCollection(
+                                  collection,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text(
+                            'Delete All',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onPressed: downloaded == 0
+                              ? null
+                              : () => _confirmDeleteAll(
+                                  context,
+                                  downloadManager,
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(indent: 16, endIndent: 16),
+                ...collection.tracks.map(
+                  (track) => _TrackDownloadTile(track: track),
+                ),
+              ],
+            ),
           ),
-        ),
-        ...collection.tracks.map((track) => _TrackDownloadTile(track: track)),
-      ],
+        );
+      },
     );
   }
 }
@@ -142,19 +255,30 @@ class _TrackDownloadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final downloadManager = getIt<DownloadManager>();
+    final colors = EditorialColors.of(context);
 
     return ValueListenableBuilder<Map<String, TrackStatus>>(
       valueListenable: downloadManager.trackStatuses,
       builder: (context, statuses, _) {
         final status = statuses[track.id] ?? TrackStatus.notDownloaded;
         return ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 18),
           title: Text(
             track.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+              color: colors.inkPrimary,
+            ),
           ),
-          subtitle: Text(track.reference),
-          trailing: _buildAction(status, downloadManager, context),
+          subtitle: Text(
+            track.reference,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: colors.inkSecondary),
+          ),
+          trailing: _buildAction(status, downloadManager, colors),
         );
       },
     );
@@ -163,7 +287,7 @@ class _TrackDownloadTile extends StatelessWidget {
   Widget _buildAction(
     TrackStatus status,
     DownloadManager manager,
-    BuildContext context,
+    EditorialColors colors,
   ) {
     if (status == TrackStatus.downloading) {
       return ValueListenableBuilder<Map<String, double>>(
@@ -171,23 +295,29 @@ class _TrackDownloadTile extends StatelessWidget {
         builder: (context, progresses, _) {
           final progress = progresses[track.id] ?? 0.0;
           return Padding(
-            padding: const EdgeInsets.all(12.0),
+            padding: const EdgeInsets.all(12),
             child: SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(value: progress, strokeWidth: 3),
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                value: progress,
+                strokeWidth: 2.5,
+                color: colors.brandAccent,
+              ),
             ),
           );
         },
       );
     } else if (status == TrackStatus.notDownloaded) {
       return IconButton(
-        icon: const Icon(Icons.cloud_download_outlined),
+        icon: Icon(Icons.cloud_download_outlined, color: colors.inkSecondary),
+        tooltip: 'Download track',
         onPressed: () => manager.downloadTrack(track),
       );
     } else {
       return IconButton(
-        icon: Icon(Icons.delete_outline),
+        icon: Icon(Icons.delete_outline_rounded, color: colors.inkTertiary),
+        tooltip: 'Delete download',
         onPressed: () => manager.deleteTrack(track),
       );
     }

@@ -3,6 +3,11 @@
         {
             "id": "philippians",
             "title": "Philippians",
+            "subtitle": "Epistle of Joy",
+            "style": {
+                "accent": "#7D3238",
+                "motif": "arch"
+            },
             "tracks": [
                 {
                     "id": "phil_1_grace_peace",
@@ -229,6 +234,11 @@
         {
             "id": "1john",
             "title": "1 John",
+            "subtitle": "Word of Life",
+            "style": {
+                "accent": "#243B55",
+                "motif": "compass"
+            },
             "tracks": [
                 {
                     "id": "1john_1_word_of_life",
@@ -323,6 +333,11 @@
         {
             "id": "jude",
             "title": "Jude",
+            "subtitle": "Contend for the Faith",
+            "style": {
+                "accent": "#2F4A3C",
+                "motif": "botanical"
+            },
             "tracks": [
                 {
                     "id": "jude_1_mercy",
