@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scripturesongs/app_state.dart';
 import 'package:scripturesongs/services/service_locator.dart';
 

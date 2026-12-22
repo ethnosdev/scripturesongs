@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scripturesongs/services/service_locator.dart';
 import 'package:scripturesongs/services/user_settings.dart';
 import 'package:scripturesongs/ui/home/home_screen.dart';
@@ -43,7 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     OnboardingData(
       text:
-          "The music and voices were generated with Suno AI. Our goal is to create a select list of high quality songs that make it enjoyable to listen to scripture. We are not interested in mass producing AI slop.",
+          "The music and voices were generated with Suno and ElevenLabs. Our goal is to create a select list of high quality songs that make it enjoyable to listen to scripture. We are not interested in mass producing AI slop.",
       icon: Icons.auto_awesome_rounded,
     ),
     OnboardingData(

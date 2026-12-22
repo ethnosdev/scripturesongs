@@ -227,6 +227,100 @@
             ]
         },
         {
+            "id": "1john",
+            "title": "1 John",
+            "tracks": [
+                {
+                    "id": "1john_1_word_of_life",
+                    "title": "The Word of life",
+                    "reference": "1 John 1:1-4",
+                    "versions": [
+                        {
+                            "id": "1john_1_word_of_life_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/01-the-word-of-life.mp3"
+                        }
+                    ]
+                },
+                {
+                    "id": "1john_1_walk_in_light",
+                    "title": "If we walk in the light",
+                    "reference": "1 John 1:5-10",
+                    "versions": [
+                        {
+                            "id": "1john_1_walk_in_light_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/02-if-we-walk-in-the-light.mp3"
+                        }
+                    ]
+                },
+                {
+                    "id": "1john_2_little_children",
+                    "title": "My little children",
+                    "reference": "1 John 2:1-6",
+                    "versions": [
+                        {
+                            "id": "1john_2_little_children_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/03-my-little-children.mp3"
+                        }
+                    ]
+                },
+                {
+                    "id": "1john_2_new_commandment",
+                    "title": "A new commandment",
+                    "reference": "1 John 2:7-11",
+                    "versions": [
+                        {
+                            "id": "1john_2_new_commandment_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/04-a-new-commandment.mp3"
+                        }
+                    ]
+                },
+                {
+                    "id": "1john_2_writing_to_you",
+                    "title": "I am writing to you",
+                    "reference": "1 John 2:12-14",
+                    "versions": [
+                        {
+                            "id": "1john_2_writing_to_you_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/05-i-am-writing-to-you.mp3"
+                        }
+                    ]
+                },
+                {
+                    "id": "1john_2_do_not_love_world",
+                    "title": "Do not love the world",
+                    "reference": "1 John 2:15-17",
+                    "versions": [
+                        {
+                            "id": "1john_2_do_not_love_world_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/06-do-not-love-the-world.mp3"
+                        }
+                    ]
+                },
+                {
+                    "id": "1john_2_antichrists",
+                    "title": "Antichrists",
+                    "reference": "1 John 2:18-23",
+                    "versions": [
+                        {
+                            "id": "1john_2_antichrists_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/07-antichrists.mp3"
+                        }
+                    ]
+                },
+                {
+                    "id": "1john_2_remain_in_christ",
+                    "title": "Remain in Christ",
+                    "reference": "1 John 2:24-29",
+                    "versions": [
+                        {
+                            "id": "1john_2_remain_in_christ_v1",
+                            "url": "https://scripturesongs.ethnos.dev/audio/1john/08-remain-in-christ.mp3"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "id": "jude",
             "title": "Jude",
             "tracks": [
