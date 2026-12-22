@@ -104,4 +104,57 @@ void main() {
     expect(find.text('Philippians'), findsNWidgets(2));
     expect(find.text('EPISTLE OF JOY'), findsNWidgets(2));
   });
+
+  testWidgets(
+    'AnimatedSwitcher deduplication prevents duplicate keys on rapid A->B->A switch',
+    (tester) async {
+      // Mirrors NowPlayingView's AnimatedSwitcher.layoutBuilder contract.
+      Widget buildSwitcher(Widget child) {
+        return MaterialApp(
+          home: Scaffold(
+            body: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              layoutBuilder: (currentChild, previousChildren) {
+                final seenKeys = <Key>{};
+                if (currentChild?.key != null) {
+                  seenKeys.add(currentChild!.key!);
+                }
+                final uniquePrevious = <Widget>[];
+                for (final prev in previousChildren.reversed) {
+                  final key = prev.key;
+                  if (key != null && !seenKeys.add(key)) continue;
+                  uniquePrevious.add(prev);
+                }
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ...uniquePrevious.reversed,
+                    if (currentChild != null) currentChild,
+                  ],
+                );
+              },
+              child: child,
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        buildSwitcher(const Text('Lyrics', key: ValueKey('lyrics_t1_v1'))),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.pumpWidget(
+        buildSwitcher(const Text('Cover', key: ValueKey('cover_t1'))),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Switch back before 350ms outgoing transition finishes.
+      await tester.pumpWidget(
+        buildSwitcher(const Text('Lyrics', key: ValueKey('lyrics_t1_v1'))),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

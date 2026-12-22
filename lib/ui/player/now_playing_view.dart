@@ -139,7 +139,11 @@ class _NowPlayingViewState extends State<NowPlayingView> {
           return _buildEmptyState(context, palette);
         }
 
-        final hasLyrics = _lyrics != null && _lyrics!.lines.isNotEmpty;
+        final activeLyrics =
+            (_lyrics != null && _lyrics!.trackId == mediaItem.id)
+            ? _lyrics
+            : null;
+        final hasLyrics = activeLyrics != null && activeLyrics.lines.isNotEmpty;
         final effectiveMode = hasLyrics
             ? _preferredMode
             : NowPlayingMode.cover;
@@ -183,12 +187,33 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                     duration: const Duration(milliseconds: 350),
                     switchInCurve: Curves.easeOutCubic,
                     switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) {
+                      final seenKeys = <Key>{};
+                      if (currentChild?.key != null) {
+                        seenKeys.add(currentChild!.key!);
+                      }
+                      final uniquePrevious = <Widget>[];
+                      for (final child in previousChildren.reversed) {
+                        final key = child.key;
+                        if (key != null && !seenKeys.add(key)) {
+                          continue;
+                        }
+                        uniquePrevious.add(child);
+                      }
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          ...uniquePrevious.reversed,
+                          if (currentChild != null) currentChild,
+                        ],
+                      );
+                    },
                     child:
                         effectiveMode == NowPlayingMode.lyrics &&
-                            _lyrics != null
+                            activeLyrics != null
                         ? SyncedLyricsView(
-                            key: ValueKey('lyrics_${_lyrics!.versionId}'),
-                            lyrics: _lyrics!,
+                            key: ValueKey('lyrics_${activeLyrics.versionId}'),
+                            lyrics: activeLyrics,
                             progressListenable: _homeManager.progressNotifier,
                             onSeek: _audioManager.seek,
                             fontSize: isTheater ? 34 : (isModal ? 24 : 25),
