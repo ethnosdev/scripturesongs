@@ -266,17 +266,19 @@ class _NowPlayingViewState extends State<NowPlayingView> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        isTheater ? 24 : 12,
-        isModal ? 6 : 14,
-        isTheater ? 24 : 12,
+        isTheater ? 20 : 8,
+        isModal ? 6 : 12,
+        isTheater ? 20 : 8,
         8,
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (isModal && widget.onCollapse != null)
             IconButton(
               icon: Icon(Icons.keyboard_arrow_down_rounded, color: inkLight),
               iconSize: 28,
+              visualDensity: VisualDensity.compact,
               tooltip: 'Minimize player',
               onPressed: widget.onCollapse,
             )
@@ -289,16 +291,11 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                 color: inkLight,
               ),
               iconSize: 20,
+              visualDensity: VisualDensity.compact,
               tooltip: isTheater ? 'Exit theater mode (Esc)' : 'Theater mode',
               onPressed: widget.onToggleTheater,
             ),
           const SizedBox(width: 4),
-          BookCoverCard(
-            title: collection?.title ?? 'Scripture',
-            palette: palette,
-            size: BookCoverSize.micro,
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,15 +303,17 @@ class _NowPlayingViewState extends State<NowPlayingView> {
               children: [
                 Text(
                   mediaItem.title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: AppTheme.bodyFont,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
+                    height: 1.18,
                     color: inkLight,
                   ),
                 ),
+                const SizedBox(height: 1),
                 Text(
                   mediaItem.artist ?? collection?.title ?? '',
                   maxLines: 1,
@@ -328,13 +327,34 @@ class _NowPlayingViewState extends State<NowPlayingView> {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          _ModeToggleButton(
-            mode: effectiveMode,
-            lyricsAvailable: hasLyrics,
-            inkLight: inkLight,
-            foil: palette.foil,
-            onChanged: (mode) => setState(() => _preferredMode = mode),
+          const SizedBox(width: 4),
+          IconButton(
+            icon: Icon(
+              effectiveMode == NowPlayingMode.lyrics
+                  ? Icons.lyrics_rounded
+                  : Icons.lyrics_outlined,
+              size: 21,
+              color: !hasLyrics
+                  ? inkLight.withValues(alpha: 0.28)
+                  : (effectiveMode == NowPlayingMode.lyrics
+                        ? palette.foil
+                        : inkMuted),
+            ),
+            visualDensity: VisualDensity.compact,
+            tooltip: !hasLyrics
+                ? 'Synced lyrics coming soon'
+                : (effectiveMode == NowPlayingMode.lyrics
+                      ? 'Show book cover'
+                      : 'Show synced lyrics'),
+            onPressed: hasLyrics
+                ? () {
+                    setState(() {
+                      _preferredMode = effectiveMode == NowPlayingMode.lyrics
+                          ? NowPlayingMode.cover
+                          : NowPlayingMode.lyrics;
+                    });
+                  }
+                : null,
           ),
           if (track != null)
             ValueListenableBuilder<List<Track>>(
@@ -349,6 +369,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                     color: isFav ? palette.foil : inkMuted,
                     size: 21,
                   ),
+                  visualDensity: VisualDensity.compact,
                   tooltip: isFav ? 'Remove favorite' : 'Add favorite',
                   onPressed: () => _homeManager.toggleFavorite(track),
                 );
@@ -615,108 +636,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
               textAlign: TextAlign.center,
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeToggleButton extends StatelessWidget {
-  final NowPlayingMode mode;
-  final bool lyricsAvailable;
-  final Color inkLight;
-  final Color foil;
-  final ValueChanged<NowPlayingMode> onChanged;
-
-  const _ModeToggleButton({
-    required this.mode,
-    required this.lyricsAvailable,
-    required this.inkLight,
-    required this.foil,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.25),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: inkLight.withValues(alpha: 0.14)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Tooltip(
-            message: lyricsAvailable
-                ? 'Synced lyrics'
-                : 'Synced lyrics coming soon',
-            child: _SegmentIcon(
-              icon: Icons.subject_rounded,
-              selected: mode == NowPlayingMode.lyrics,
-              enabled: lyricsAvailable,
-              inkLight: inkLight,
-              foil: foil,
-              onTap: lyricsAvailable
-                  ? () => onChanged(NowPlayingMode.lyrics)
-                  : null,
-            ),
-          ),
-          Tooltip(
-            message: 'Book cover',
-            child: _SegmentIcon(
-              icon: Icons.auto_stories_rounded,
-              selected: mode == NowPlayingMode.cover,
-              enabled: true,
-              inkLight: inkLight,
-              foil: foil,
-              onTap: () => onChanged(NowPlayingMode.cover),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SegmentIcon extends StatelessWidget {
-  final IconData icon;
-  final bool selected;
-  final bool enabled;
-  final Color inkLight;
-  final Color foil;
-  final VoidCallback? onTap;
-
-  const _SegmentIcon({
-    required this.icon,
-    required this.selected,
-    required this.enabled,
-    required this.inkLight,
-    required this.foil,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected
-              ? inkLight.withValues(alpha: 0.18)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Icon(
-          icon,
-          size: 16,
-          color: !enabled
-              ? inkLight.withValues(alpha: 0.28)
-              : (selected ? foil : inkLight.withValues(alpha: 0.65)),
         ),
       ),
     );
