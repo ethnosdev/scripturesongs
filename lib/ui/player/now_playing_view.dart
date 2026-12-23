@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scripturesongs/models/catalog_models.dart';
 import 'package:scripturesongs/models/lyrics_models.dart';
 import 'package:scripturesongs/services/audio_manager.dart';
+import 'package:scripturesongs/services/bsb_launcher.dart';
 import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/lyrics_service.dart';
 import 'package:scripturesongs/services/service_locator.dart';
@@ -41,12 +42,14 @@ class NowPlayingView extends StatefulWidget {
   final NowPlayingPresentation presentation;
   final VoidCallback? onCollapse;
   final VoidCallback? onToggleTheater;
+  final Future<bool> Function(BibleReference reference)? onOpenInBsb;
 
   const NowPlayingView({
     super.key,
     required this.presentation,
     this.onCollapse,
     this.onToggleTheater,
+    this.onOpenInBsb,
   });
 
   @override
@@ -147,6 +150,9 @@ class _NowPlayingViewState extends State<NowPlayingView> {
         final effectiveMode = hasLyrics
             ? _preferredMode
             : NowPlayingMode.cover;
+        final bibleReference = track != null
+            ? BibleReference.tryParse(track.reference)
+            : null;
 
         const inkLight = Color(0xFFFAF5EC);
         final inkMuted = inkLight.withValues(alpha: 0.68);
@@ -157,90 +163,107 @@ class _NowPlayingViewState extends State<NowPlayingView> {
           child: SafeArea(
             top: isModal || isTheater,
             bottom: isModal || isTheater,
-            child: Column(
+            child: Stack(
               children: [
-                if (isModal)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10, bottom: 2),
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: inkLight.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(2),
+                Column(
+                  children: [
+                    if (isModal)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 2),
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: inkLight.withValues(alpha: 0.28),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    _buildHeader(
+                      context,
+                      mediaItem: mediaItem,
+                      collection: collection,
+                      inkLight: inkLight,
+                      inkMuted: inkMuted,
+                    ),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 350),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        layoutBuilder: (currentChild, previousChildren) {
+                          final seenKeys = <Key>{};
+                          if (currentChild?.key != null) {
+                            seenKeys.add(currentChild!.key!);
+                          }
+                          final uniquePrevious = <Widget>[];
+                          for (final child in previousChildren.reversed) {
+                            final key = child.key;
+                            if (key != null && !seenKeys.add(key)) {
+                              continue;
+                            }
+                            uniquePrevious.add(child);
+                          }
+                          return Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              ...uniquePrevious.reversed,
+                              if (currentChild != null) currentChild,
+                            ],
+                          );
+                        },
+                        child:
+                            effectiveMode == NowPlayingMode.lyrics &&
+                                activeLyrics != null
+                            ? SyncedLyricsView(
+                                key: ValueKey(
+                                  'lyrics_${activeLyrics.versionId}',
+                                ),
+                                lyrics: activeLyrics,
+                                progressListenable:
+                                    _homeManager.progressNotifier,
+                                onSeek: _audioManager.seek,
+                                fontSize: isTheater ? 34 : (isModal ? 24 : 25),
+                                horizontalPadding: EdgeInsets.symmetric(
+                                  horizontal: isTheater ? 64 : 26,
+                                ),
+                                activeColor: inkLight,
+                                accentColor: palette.foil,
+                              )
+                            : _buildCoverStage(
+                                context,
+                                mediaItem: mediaItem,
+                                collection: collection,
+                                palette: palette,
+                                inkLight: inkLight,
+                                inkMuted: inkMuted,
+                                isLoadingLyrics: _loadingLyrics,
+                              ),
                       ),
                     ),
-                  ),
-                _buildHeader(
-                  context,
-                  mediaItem: mediaItem,
-                  track: track,
-                  collection: collection,
-                  palette: palette,
-                  hasLyrics: hasLyrics,
-                  effectiveMode: effectiveMode,
-                  inkLight: inkLight,
-                  inkMuted: inkMuted,
+                    _buildTransportDock(
+                      context,
+                      track: track,
+                      palette: palette,
+                      inkLight: inkLight,
+                      inkMuted: inkMuted,
+                      maxWidth: isTheater ? 680 : double.infinity,
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 350),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    layoutBuilder: (currentChild, previousChildren) {
-                      final seenKeys = <Key>{};
-                      if (currentChild?.key != null) {
-                        seenKeys.add(currentChild!.key!);
-                      }
-                      final uniquePrevious = <Widget>[];
-                      for (final child in previousChildren.reversed) {
-                        final key = child.key;
-                        if (key != null && !seenKeys.add(key)) {
-                          continue;
-                        }
-                        uniquePrevious.add(child);
-                      }
-                      return Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          ...uniquePrevious.reversed,
-                          if (currentChild != null) currentChild,
-                        ],
-                      );
-                    },
-                    child:
-                        effectiveMode == NowPlayingMode.lyrics &&
-                            activeLyrics != null
-                        ? SyncedLyricsView(
-                            key: ValueKey('lyrics_${activeLyrics.versionId}'),
-                            lyrics: activeLyrics,
-                            progressListenable: _homeManager.progressNotifier,
-                            onSeek: _audioManager.seek,
-                            fontSize: isTheater ? 34 : (isModal ? 24 : 25),
-                            horizontalPadding: EdgeInsets.symmetric(
-                              horizontal: isTheater ? 64 : 26,
-                            ),
-                            activeColor: inkLight,
-                            accentColor: palette.foil,
-                          )
-                        : _buildCoverStage(
-                            context,
-                            mediaItem: mediaItem,
-                            collection: collection,
-                            palette: palette,
-                            inkLight: inkLight,
-                            inkMuted: inkMuted,
-                            isLoadingLyrics: _loadingLyrics,
-                          ),
+                Positioned(
+                  top: isModal ? 22 : 12,
+                  right: isTheater ? 20 : 8,
+                  child: _buildActionRail(
+                    context,
+                    track: track,
+                    bibleReference: bibleReference,
+                    palette: palette,
+                    hasLyrics: hasLyrics,
+                    effectiveMode: effectiveMode,
+                    inkLight: inkLight,
+                    inkMuted: inkMuted,
                   ),
-                ),
-                _buildTransportDock(
-                  context,
-                  track: track,
-                  palette: palette,
-                  inkLight: inkLight,
-                  inkMuted: inkMuted,
-                  maxWidth: isTheater ? 680 : double.infinity,
                 ),
               ],
             ),
@@ -253,11 +276,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   Widget _buildHeader(
     BuildContext context, {
     required MediaItem mediaItem,
-    required Track? track,
     required Collection? collection,
-    required BookCoverPalette palette,
-    required bool hasLyrics,
-    required NowPlayingMode effectiveMode,
     required Color inkLight,
     required Color inkMuted,
   }) {
@@ -268,7 +287,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       padding: EdgeInsets.fromLTRB(
         isTheater ? 20 : 8,
         isModal ? 6 : 12,
-        isTheater ? 20 : 8,
+        (isTheater ? 20 : 8) + 44,
         8,
       ),
       child: Row(
@@ -327,57 +346,93 @@ class _NowPlayingViewState extends State<NowPlayingView> {
               ],
             ),
           ),
-          const SizedBox(width: 4),
-          IconButton(
-            icon: Icon(
-              effectiveMode == NowPlayingMode.lyrics
-                  ? Icons.lyrics_rounded
-                  : Icons.lyrics_outlined,
-              size: 21,
-              color: !hasLyrics
-                  ? inkLight.withValues(alpha: 0.28)
-                  : (effectiveMode == NowPlayingMode.lyrics
-                        ? palette.foil
-                        : inkMuted),
-            ),
-            visualDensity: VisualDensity.compact,
-            tooltip: !hasLyrics
-                ? 'Synced lyrics coming soon'
-                : (effectiveMode == NowPlayingMode.lyrics
-                      ? 'Show book cover'
-                      : 'Show synced lyrics'),
-            onPressed: hasLyrics
-                ? () {
-                    setState(() {
-                      _preferredMode = effectiveMode == NowPlayingMode.lyrics
-                          ? NowPlayingMode.cover
-                          : NowPlayingMode.lyrics;
-                    });
-                  }
-                : null,
-          ),
-          if (track != null)
-            ValueListenableBuilder<List<Track>>(
-              valueListenable: _homeManager.favoritesNotifier,
-              builder: (_, _, _) {
-                final isFav = _homeManager.isFavorite(track);
-                return IconButton(
-                  icon: Icon(
-                    isFav
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    color: isFav ? palette.foil : inkMuted,
-                    size: 21,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                  tooltip: isFav ? 'Remove favorite' : 'Add favorite',
-                  onPressed: () => _homeManager.toggleFavorite(track),
-                );
-              },
-            ),
         ],
       ),
     );
+  }
+
+  Widget _buildActionRail(
+    BuildContext context, {
+    required Track? track,
+    required BibleReference? bibleReference,
+    required BookCoverPalette palette,
+    required bool hasLyrics,
+    required NowPlayingMode effectiveMode,
+    required Color inkLight,
+    required Color inkMuted,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: Icon(
+            effectiveMode == NowPlayingMode.lyrics
+                ? Icons.lyrics_rounded
+                : Icons.lyrics_outlined,
+            size: 21,
+            color: !hasLyrics
+                ? inkLight.withValues(alpha: 0.28)
+                : (effectiveMode == NowPlayingMode.lyrics
+                      ? palette.foil
+                      : inkMuted),
+          ),
+          visualDensity: VisualDensity.compact,
+          tooltip: !hasLyrics
+              ? 'Synced lyrics coming soon'
+              : (effectiveMode == NowPlayingMode.lyrics
+                    ? 'Show book cover'
+                    : 'Show synced lyrics'),
+          onPressed: hasLyrics
+              ? () {
+                  setState(() {
+                    _preferredMode = effectiveMode == NowPlayingMode.lyrics
+                        ? NowPlayingMode.cover
+                        : NowPlayingMode.lyrics;
+                  });
+                }
+              : null,
+        ),
+        if (track != null)
+          ValueListenableBuilder<List<Track>>(
+            valueListenable: _homeManager.favoritesNotifier,
+            builder: (_, _, _) {
+              final isFav = _homeManager.isFavorite(track);
+              return IconButton(
+                icon: Icon(
+                  isFav
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: isFav ? palette.foil : inkMuted,
+                  size: 21,
+                ),
+                visualDensity: VisualDensity.compact,
+                tooltip: isFav ? 'Remove favorite' : 'Add favorite',
+                onPressed: () => _homeManager.toggleFavorite(track),
+              );
+            },
+          ),
+        if (bibleReference != null)
+          IconButton(
+            icon: Icon(Icons.menu_book_rounded, color: inkMuted, size: 21),
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Open in BSB',
+            onPressed: () => _openInBsb(context, bibleReference),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _openInBsb(
+    BuildContext context,
+    BibleReference reference,
+  ) async {
+    final launched =
+        await (widget.onOpenInBsb ?? BsbLauncher.launchReference)(reference);
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open passage in BSB.')),
+      );
+    }
   }
 
   Widget _buildCoverStage(
