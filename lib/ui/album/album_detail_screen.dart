@@ -121,15 +121,6 @@ class AlbumDetailScreen extends StatelessWidget {
                               : CrossAxisAlignment.center,
                           children: [
                             Text(
-                              isFavorites ? 'PLAYLIST' : 'BIBLE BOOK',
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: palette.primary,
-                                    letterSpacing: 1.5,
-                                  ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
                               title,
                               textAlign: isWide
                                   ? TextAlign.start
