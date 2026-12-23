@@ -120,43 +120,24 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
     if (targetIndex >= _lineKeys.length) return;
 
     final ctx = _lineKeys[targetIndex].currentContext;
-    if (ctx != null) {
-      final renderObj = ctx.findRenderObject();
-      if (renderObj != null) {
-        final viewport = RenderAbstractViewport.maybeOf(renderObj);
-        if (viewport != null) {
-          final targetOffset = viewport
-              .getOffsetToReveal(renderObj, 0.5)
-              .offset
-              .clamp(0.0, _scrollController.position.maxScrollExtent);
-          if (animate) {
-            _scrollController.animateTo(
-              targetOffset,
-              duration: const Duration(milliseconds: 360),
-              curve: Curves.easeOutCubic,
-            );
-          } else {
-            _scrollController.jumpTo(targetOffset);
-          }
-          return;
-        }
-      }
-    }
+    final renderObj = ctx?.findRenderObject();
+    if (renderObj == null) return;
 
-    // Fallback when target item is offscreen and not yet built: estimate offset.
-    final approxItemExtent = widget.fontSize * 1.32 + 24;
-    final estimated = (targetIndex * approxItemExtent).clamp(
-      0.0,
-      _scrollController.position.maxScrollExtent,
-    );
+    final viewport = RenderAbstractViewport.maybeOf(renderObj);
+    if (viewport == null) return;
+
+    final targetOffset = viewport
+        .getOffsetToReveal(renderObj, 0.5)
+        .offset
+        .clamp(0.0, _scrollController.position.maxScrollExtent);
     if (animate) {
       _scrollController.animateTo(
-        estimated,
-        duration: const Duration(milliseconds: 320),
+        targetOffset,
+        duration: const Duration(milliseconds: 360),
         curve: Curves.easeOutCubic,
       );
     } else {
-      _scrollController.jumpTo(estimated);
+      _scrollController.jumpTo(targetOffset);
     }
   }
 
@@ -249,7 +230,7 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
               blendMode: BlendMode.dstIn,
               child: NotificationListener<ScrollNotification>(
                 onNotification: _onScrollNotification,
-                child: ListView.builder(
+                child: SingleChildScrollView(
                   controller: _scrollController,
                   padding: EdgeInsets.only(
                     top: edgePadding,
@@ -260,84 +241,13 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
                   physics: const BouncingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
-                  itemCount: lines.length,
-                  itemBuilder: (context, index) {
-                    final line = lines[index];
-                    final distance = (index - _activeIndex).abs();
-                    final isActive = index == _activeIndex;
-                    final isPast = index < _activeIndex;
-
-                    final double scale;
-                    final double opacity;
-                    final double blurSigma;
-
-                    if (_isUserScrolling) {
-                      scale = isActive ? 1.0 : 0.92;
-                      opacity = isActive ? 1.0 : 0.68;
-                      blurSigma = 0.0;
-                    } else if (isActive) {
-                      scale = 1.0;
-                      opacity = 1.0;
-                      blurSigma = 0.0;
-                    } else if (distance == 1) {
-                      scale = 0.86;
-                      opacity = isPast ? 0.38 : 0.45;
-                      blurSigma = widget.enableBlur ? 0.6 : 0.0;
-                    } else {
-                      scale = 0.78;
-                      opacity = 0.22;
-                      blurSigma = (widget.enableBlur && distance <= 4)
-                          ? 1.4
-                          : 0.0;
-                    }
-
-                    final child = line.isInstrumental
-                        ? _InterludeDots(
-                            isActive: isActive,
-                            color: widget.activeColor,
-                          )
-                        : _LyricTextLine(
-                            text: line.text,
-                            fontSize: widget.fontSize,
-                            color: widget.activeColor,
-                            onTap: () => _onLineTap(index),
-                          );
-
-                    return KeyedSubtree(
-                      key: _lineKeys[index],
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          vertical: line.isInstrumental ? 10 : 9,
-                        ),
-                        child: AnimatedScale(
-                          scale: scale,
-                          duration: const Duration(milliseconds: 280),
-                          curve: Curves.easeOutCubic,
-                          child: AnimatedOpacity(
-                            opacity: opacity,
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOutCubic,
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween<double>(end: blurSigma),
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, sigma, childWidget) {
-                                if (sigma < 0.1) return childWidget!;
-                                return ImageFiltered(
-                                  imageFilter: ImageFilter.blur(
-                                    sigmaX: sigma,
-                                    sigmaY: sigma,
-                                  ),
-                                  child: childWidget,
-                                );
-                              },
-                              child: child,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var index = 0; index < lines.length; index++)
+                        _buildLine(index, lines[index]),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -395,6 +305,73 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildLine(int index, LyricLine line) {
+    final distance = (index - _activeIndex).abs();
+    final isActive = index == _activeIndex;
+    final isPast = index < _activeIndex;
+
+    final double scale;
+    final double opacity;
+    final double blurSigma;
+
+    if (_isUserScrolling) {
+      scale = isActive ? 1.0 : 0.92;
+      opacity = isActive ? 1.0 : 0.68;
+      blurSigma = 0.0;
+    } else if (isActive) {
+      scale = 1.0;
+      opacity = 1.0;
+      blurSigma = 0.0;
+    } else if (distance == 1) {
+      scale = 0.86;
+      opacity = isPast ? 0.38 : 0.45;
+      blurSigma = widget.enableBlur ? 0.6 : 0.0;
+    } else {
+      scale = 0.78;
+      opacity = 0.22;
+      blurSigma = (widget.enableBlur && distance <= 4) ? 1.4 : 0.0;
+    }
+
+    final child = line.isInstrumental
+        ? _InterludeDots(isActive: isActive, color: widget.activeColor)
+        : _LyricTextLine(
+            text: line.text,
+            fontSize: widget.fontSize,
+            color: widget.activeColor,
+            onTap: () => _onLineTap(index),
+          );
+
+    return KeyedSubtree(
+      key: _lineKeys[index],
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: line.isInstrumental ? 10 : 9),
+        child: AnimatedScale(
+          scale: scale,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: opacity,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: blurSigma),
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              builder: (context, sigma, childWidget) {
+                if (sigma < 0.1) return childWidget!;
+                return ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                  child: childWidget,
+                );
+              },
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

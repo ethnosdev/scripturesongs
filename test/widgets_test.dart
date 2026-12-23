@@ -220,4 +220,79 @@ void main() {
       progress.dispose();
     },
   );
+
+  testWidgets(
+    'SyncedLyricsView Sync to current accurately centers active line after scrolling far away',
+    (tester) async {
+      final lines = List.generate(40, (i) {
+        final isLong = i % 2 == 0;
+        return LyricLine(
+          startMs: i * 4000,
+          endMs: (i + 1) * 4000,
+          text: isLong
+              ? 'Line $i: A much longer wrapped scripture verse that spans multiple lines to expose height drift'
+              : 'Line $i short',
+        );
+      });
+      const activeIndex = 25;
+      final progress = ValueNotifier(
+        ProgressBarState(
+          current: const Duration(milliseconds: activeIndex * 4000 + 500),
+          buffered: Duration.zero,
+          total: const Duration(seconds: 160),
+        ),
+      );
+
+      final lyrics = SyncedLyrics(
+        versionId: 'v_long',
+        trackId: 't_long',
+        reference: 'Test 1:1-40',
+        lines: lines,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                height: 500,
+                child: SyncedLyricsView(
+                  lyrics: lyrics,
+                  progressListenable: progress,
+                  onSeek: (_) {},
+                  enableBlur: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final viewRect = tester.getRect(find.byType(SyncedLyricsView));
+      final activeFinder = find.text('Line $activeIndex short');
+
+      // Scroll far back to the top via drag so the "Sync to current" pill appears.
+      final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+      await tester.drag(find.byType(SyncedLyricsView), const Offset(0, 400));
+      await tester.pump();
+      scrollable.position.jumpTo(0.0);
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.text('Sync to current'), findsOneWidget);
+
+      await tester.tap(find.text('Sync to current'));
+      await tester.pumpAndSettle();
+
+      final activeRect = tester.getRect(activeFinder);
+      expect(
+        (activeRect.center.dy - viewRect.center.dy).abs(),
+        lessThan(2.0),
+      );
+
+      progress.dispose();
+    },
+  );
 }
