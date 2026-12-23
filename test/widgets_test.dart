@@ -157,4 +157,67 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'SyncedLyricsView anticipation highlights next line slightly before startMs',
+    (tester) async {
+      // At 5200ms with 350ms anticipation, effective lookup time is 5550ms ->
+      // line at 5500ms should already be active (scale 1.0, opacity 1.0).
+      final progress = ValueNotifier(
+        ProgressBarState(
+          current: const Duration(milliseconds: 5200),
+          buffered: Duration.zero,
+          total: const Duration(seconds: 60),
+        ),
+      );
+      Duration? soughtTo;
+
+      final lyrics = SyncedLyrics(
+        versionId: 'v1',
+        trackId: 't1',
+        reference: 'Philippians 1:1-2',
+        lines: const [
+          LyricLine(startMs: 2500, endMs: 5500, text: 'Paul and Timothy,'),
+          LyricLine(
+            startMs: 5500,
+            endMs: 9000,
+            text: 'servants of Christ Jesus,',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 600,
+              child: SyncedLyricsView(
+                lyrics: lyrics,
+                progressListenable: progress,
+                onSeek: (d) => soughtTo = d,
+                enableBlur: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final scales = tester
+          .widgetList<AnimatedScale>(find.byType(AnimatedScale))
+          .toList();
+      // Line 0 is now past/adjacent (0.86); line 1 is already active (1.0).
+      expect(scales[0].scale, closeTo(0.86, 0.001));
+      expect(scales[1].scale, closeTo(1.0, 0.001));
+
+      // Tap-to-seek still jumps to exact vocal onset (5500ms), not shifted.
+      await tester.tap(find.text('servants of Christ Jesus,'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(soughtTo, const Duration(milliseconds: 5500));
+
+      progress.dispose();
+    },
+  );
 }

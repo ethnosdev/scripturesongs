@@ -19,6 +19,10 @@ class SyncedLyricsView extends StatefulWidget {
   final Color accentColor;
   final bool enableBlur;
 
+  /// How far ahead of the exact vocal onset the next line begins gliding
+  /// into focus so the eye lands on it right as it is sung.
+  final Duration anticipation;
+
   const SyncedLyricsView({
     super.key,
     required this.lyrics,
@@ -29,6 +33,7 @@ class SyncedLyricsView extends StatefulWidget {
     this.activeColor = const Color(0xFFFAF5EC),
     this.accentColor = const Color(0xFFD4A359),
     this.enableBlur = true,
+    this.anticipation = const Duration(milliseconds: 350),
   });
 
   @override
@@ -44,13 +49,15 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
   bool _showSnapPill = false;
   Timer? _snapBackTimer;
 
+  int _indexForPosition(Duration position) {
+    return widget.lyrics.activeIndexAt(position + widget.anticipation);
+  }
+
   @override
   void initState() {
     super.initState();
     _rebuildKeys();
-    _activeIndex = widget.lyrics.activeIndexAt(
-      widget.progressListenable.value.current,
-    );
+    _activeIndex = _indexForPosition(widget.progressListenable.value.current);
     widget.progressListenable.addListener(_onProgressChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToActive(animate: false);
@@ -65,14 +72,13 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
       widget.progressListenable.addListener(_onProgressChanged);
     }
     if (oldWidget.lyrics.versionId != widget.lyrics.versionId ||
-        oldWidget.lyrics.lines.length != widget.lyrics.lines.length) {
+        oldWidget.lyrics.lines.length != widget.lyrics.lines.length ||
+        oldWidget.anticipation != widget.anticipation) {
       _rebuildKeys();
       _isUserScrolling = false;
       _showSnapPill = false;
       _snapBackTimer?.cancel();
-      _activeIndex = widget.lyrics.activeIndexAt(
-        widget.progressListenable.value.current,
-      );
+      _activeIndex = _indexForPosition(widget.progressListenable.value.current);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _scrollToActive(animate: false);
       });
@@ -95,7 +101,7 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
 
   void _onProgressChanged() {
     final pos = widget.progressListenable.value.current;
-    final nextIndex = widget.lyrics.activeIndexAt(pos);
+    final nextIndex = _indexForPosition(pos);
     if (nextIndex == _activeIndex) return;
     if (!mounted) return;
     setState(() {
@@ -126,7 +132,7 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
           if (animate) {
             _scrollController.animateTo(
               targetOffset,
-              duration: const Duration(milliseconds: 480),
+              duration: const Duration(milliseconds: 360),
               curve: Curves.easeOutCubic,
             );
           } else {
@@ -146,7 +152,7 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
     if (animate) {
       _scrollController.animateTo(
         estimated,
-        duration: const Duration(milliseconds: 420),
+        duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutCubic,
       );
     } else {
@@ -305,15 +311,15 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
                         ),
                         child: AnimatedScale(
                           scale: scale,
-                          duration: const Duration(milliseconds: 380),
+                          duration: const Duration(milliseconds: 280),
                           curve: Curves.easeOutCubic,
                           child: AnimatedOpacity(
                             opacity: opacity,
-                            duration: const Duration(milliseconds: 380),
+                            duration: const Duration(milliseconds: 280),
                             curve: Curves.easeOutCubic,
                             child: TweenAnimationBuilder<double>(
                               tween: Tween<double>(end: blurSigma),
-                              duration: const Duration(milliseconds: 340),
+                              duration: const Duration(milliseconds: 240),
                               curve: Curves.easeOutCubic,
                               builder: (context, sigma, childWidget) {
                                 if (sigma < 0.1) return childWidget!;

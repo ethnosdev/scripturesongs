@@ -475,6 +475,8 @@
 
         <div class="toolbar">
           <button id="btnTapMode">Tap-to-Sync: OFF</button>
+          <button id="btnUndo" title="Undo (Cmd+Z)" disabled>Undo</button>
+          <button id="btnRedo" title="Redo (Cmd+Shift+Z)" disabled>Redo</button>
           <button id="btnInsertInst">Insert Interlude (I)</button>
           <button id="btnSort">Sort by Time</button>
           <span class="sep">|</span>
@@ -499,10 +501,14 @@
       </div>
 
       <div class="hints">
-        <span><kbd>Space</kbd> Tap timestamp (when Tap Mode ON)</span>
-        <span><kbd>Shift</kbd>+<kbd>Space</kbd> Play/Pause</span>
-        <span><kbd>←</kbd>/<kbd>→</kbd> Seek ±2s</span>
-        <span><kbd>I</kbd> Interlude at current time</span>
+        <span><kbd>Space</kbd> Play/Pause</span>
+        <span><kbd>←</kbd>/<kbd>→</kbd> Prev/Next phrase</span>
+        <span><kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>←</kbd>/<kbd>→</kbd> −/+100ms</span>
+        <span><kbd>Enter</kbd> Tap timestamp (Tap Mode ON)</span>
+        <span><kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> Seek ±2s</span>
+        <span><kbd>I</kbd> Interlude</span>
+        <span><kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo</span>
+        <span><kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo</span>
         <span><kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> Save</span>
       </div>
     </main>
@@ -519,7 +525,7 @@
   <div id="pasteModal" class="modal-backdrop">
     <div class="modal">
       <h3>Paste Raw Phrases</h3>
-      <div style="color:var(--ink2);font-size:12px;">Each non-empty line becomes a phrase ready for Spacebar tap-to-sync.</div>
+      <div style="color:var(--ink2);font-size:12px;">Each non-empty line becomes a phrase ready for Enter tap-to-sync.</div>
       <textarea id="pasteArea" placeholder="Paul and Timothy,&#10;servants of Christ Jesus,&#10;To all the saints..."></textarea>
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button id="btnPasteCancel">Cancel</button>
@@ -539,7 +545,66 @@
       tapIndex: 0,
       activeIndex: -1,
       rafId: null,
+      undoStack: [],
+      redoStack: [],
+      savedJson: "",
+      textUndoPushedFor: null,
     };
+
+    const MAX_UNDO = 150;
+
+    function cloneLines(lines) {
+      return lines.map((l) => ({ ...l }));
+    }
+
+    function snapshot() {
+      return { lines: cloneLines(state.lines), tapIndex: state.tapIndex };
+    }
+
+    function updateUndoButtons() {
+      const undoBtn = $("btnUndo");
+      const redoBtn = $("btnRedo");
+      if (undoBtn) undoBtn.disabled = state.undoStack.length === 0;
+      if (redoBtn) redoBtn.disabled = state.redoStack.length === 0;
+    }
+
+    function resetHistory() {
+      state.undoStack = [];
+      state.redoStack = [];
+      state.textUndoPushedFor = null;
+      state.savedJson = JSON.stringify(state.lines);
+      updateUndoButtons();
+    }
+
+    function pushUndo() {
+      state.undoStack.push(snapshot());
+      if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
+      state.redoStack = [];
+      updateUndoButtons();
+    }
+
+    function applySnapshot(snap) {
+      state.lines = cloneLines(snap.lines);
+      state.tapIndex = Math.min(snap.tapIndex, Math.max(0, state.lines.length - 1));
+      state.dirty = JSON.stringify(state.lines) !== state.savedJson;
+      setStatus(state.dirty ? "Unsaved changes" : "Reverted to saved", state.dirty ? "dirty" : "saved");
+      renderLines();
+      renderPreview();
+      updateTapInfo();
+      updateUndoButtons();
+    }
+
+    function undo() {
+      if (state.undoStack.length === 0) return;
+      state.redoStack.push(snapshot());
+      applySnapshot(state.undoStack.pop());
+    }
+
+    function redo() {
+      if (state.redoStack.length === 0) return;
+      state.undoStack.push(snapshot());
+      applySnapshot(state.redoStack.pop());
+    }
 
     const $ = (id) => document.getElementById(id);
     const audio = $("audio");
@@ -652,6 +717,7 @@
       const res = await fetch(`/api/lyrics/${encodeURIComponent(version.id)}`);
       const data = await res.json();
       state.lines = Array.isArray(data.lines) ? data.lines : [];
+      resetHistory();
       renderLines();
       renderPreview();
       updateTapInfo();
@@ -698,9 +764,7 @@
         `;
         tr.onclick = (e) => {
           if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") {
-            state.tapIndex = idx;
-            updateTapInfo();
-            renderLines();
+            selectLine(idx, false);
           }
         };
         body.appendChild(tr);
@@ -710,11 +774,8 @@
         inp.onchange = () => {
           const i = parseInt(inp.dataset.idx, 10);
           const ms = parseMs(inp.value);
-          if (ms !== null) {
-            state.lines[i].startMs = ms;
-            inp.value = fmtMs(ms);
-            markDirty();
-            renderPreview();
+          if (ms !== null && ms !== state.lines[i].startMs) {
+            setLineStartMs(i, ms);
           } else {
             inp.value = fmtMs(state.lines[i].startMs);
           }
@@ -722,9 +783,16 @@
       });
 
       body.querySelectorAll(".text-input").forEach((inp) => {
+        inp.onfocus = () => {
+          state.textUndoPushedFor = null;
+        };
         inp.oninput = () => {
           const i = parseInt(inp.dataset.textIdx, 10);
           if (!state.lines[i].isInstrumental) {
+            if (state.textUndoPushedFor !== i) {
+              pushUndo();
+              state.textUndoPushedFor = i;
+            }
             state.lines[i].text = inp.value;
             markDirty();
             renderPreview();
@@ -736,17 +804,14 @@
         btn.onclick = () => {
           const i = parseInt(btn.dataset.idx, 10);
           const delta = parseInt(btn.dataset.nudge, 10);
-          state.lines[i].startMs = Math.max(0, state.lines[i].startMs + delta);
-          markDirty();
-          renderLines();
-          renderPreview();
+          nudgeLine(i, delta);
         };
       });
 
       body.querySelectorAll("[data-play]").forEach((btn) => {
         btn.onclick = () => {
           const i = parseInt(btn.dataset.play, 10);
-          audio.currentTime = Math.max(0, state.lines[i].startMs / 1000);
+          selectLine(i, true);
           audio.play();
         };
       });
@@ -754,6 +819,7 @@
       body.querySelectorAll("[data-inst]").forEach((btn) => {
         btn.onclick = () => {
           const i = parseInt(btn.dataset.inst, 10);
+          pushUndo();
           state.lines[i].isInstrumental = !state.lines[i].isInstrumental;
           if (state.lines[i].isInstrumental) state.lines[i].text = "";
           markDirty();
@@ -766,6 +832,7 @@
         btn.onclick = () => {
           const i = parseInt(btn.dataset.add, 10);
           const nextMs = Math.round(state.lines[i].startMs + 2000);
+          pushUndo();
           state.lines.splice(i + 1, 0, { startMs: nextMs, text: "" });
           markDirty();
           renderLines();
@@ -776,6 +843,7 @@
       body.querySelectorAll("[data-del]").forEach((btn) => {
         btn.onclick = () => {
           const i = parseInt(btn.dataset.del, 10);
+          pushUndo();
           state.lines.splice(i, 1);
           if (state.tapIndex >= state.lines.length) state.tapIndex = Math.max(0, state.lines.length - 1);
           markDirty();
@@ -799,12 +867,86 @@
           el.textContent = line.text || "…";
         }
         el.onclick = () => {
-          audio.currentTime = Math.max(0, line.startMs / 1000);
+          selectLine(idx, true);
           audio.play();
         };
         stage.appendChild(el);
       });
       updateActivePreview(state.activeIndex, true);
+    }
+
+    function currentPhraseIndex() {
+      if (!state.lines.length) return -1;
+      if (!audio.paused && state.activeIndex >= 0 && state.activeIndex < state.lines.length) {
+        return state.activeIndex;
+      }
+      if (state.tapIndex >= 0 && state.tapIndex < state.lines.length) {
+        return state.tapIndex;
+      }
+      if (state.activeIndex >= 0 && state.activeIndex < state.lines.length) {
+        return state.activeIndex;
+      }
+      return 0;
+    }
+
+    function scrollRowIntoView(idx) {
+      const rows = $("linesBody").querySelectorAll("tr");
+      if (rows[idx]) {
+        rows[idx].scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function selectLine(idx, seekAudio = false) {
+      if (idx < 0 || idx >= state.lines.length) return;
+      state.tapIndex = idx;
+      state.activeIndex = idx;
+      if (seekAudio) {
+        audio.currentTime = Math.max(0, state.lines[idx].startMs / 1000);
+      }
+      updateTapInfo();
+      renderLines();
+      updateActivePreview(idx, true);
+      scrollRowIntoView(idx);
+    }
+
+    function stepPhrase(delta) {
+      if (!state.lines.length) return;
+      const base = currentPhraseIndex();
+      const next = Math.max(0, Math.min(state.lines.length - 1, base + delta));
+      selectLine(next, true);
+    }
+
+    function applyStartMs(line, newMs) {
+      const oldStart = line.startMs;
+      const clamped = Math.max(0, Math.round(newMs));
+      const delta = clamped - oldStart;
+      line.startMs = clamped;
+      if (line.endMs !== undefined && line.endMs !== null) {
+        line.endMs = Math.max(clamped, Math.round(line.endMs + delta));
+      }
+      return clamped;
+    }
+
+    function setLineStartMs(idx, newMs) {
+      if (idx < 0 || idx >= state.lines.length) return;
+      const wasPlaying = !audio.paused;
+      pushUndo();
+      const clamped = applyStartMs(state.lines[idx], newMs);
+      state.tapIndex = idx;
+      state.activeIndex = idx;
+      markDirty();
+      renderLines();
+      renderPreview();
+      updateTapInfo();
+      if (wasPlaying) {
+        audio.currentTime = clamped / 1000;
+        audio.play();
+      }
+    }
+
+    function nudgeLine(idx, deltaMs) {
+      if (idx < 0 || idx >= state.lines.length) return;
+      setLineStartMs(idx, state.lines[idx].startMs + deltaMs);
     }
 
     function activeIndexAt(ms) {
@@ -849,6 +991,10 @@
       if (nextActive !== state.activeIndex) {
         updateActivePreview(nextActive);
         state.activeIndex = nextActive;
+        if (!audio.paused && nextActive >= 0) {
+          state.tapIndex = nextActive;
+          updateTapInfo();
+        }
       }
       $("btnPlay").textContent = audio.paused ? "Play" : "Pause";
       state.rafId = requestAnimationFrame(tick);
@@ -857,6 +1003,11 @@
     async function saveLyrics() {
       if (!state.currentVersion) return;
       state.lines.sort((a, b) => a.startMs - b.startMs);
+      state.lines.forEach((l) => {
+        if (l.endMs !== undefined && l.endMs !== null && l.endMs < l.startMs) {
+          l.endMs = l.startMs;
+        }
+      });
       const payload = {
         versionId: state.currentVersion,
         trackId: state.currentMeta.track.id,
@@ -876,6 +1027,7 @@
         return;
       }
       state.dirty = false;
+      state.savedJson = JSON.stringify(state.lines);
       setStatus(`Saved (${body.lineCount} lines)`, "saved");
       await loadCatalog();
       renderLines();
@@ -894,8 +1046,11 @@
       }
     };
     $("btnTapMode").onclick = () => { state.tapMode = !state.tapMode; updateTapInfo(); renderLines(); };
+    $("btnUndo").onclick = undo;
+    $("btnRedo").onclick = redo;
     $("btnInsertInst").onclick = () => {
       const ms = Math.round(audio.currentTime * 1000);
+      pushUndo();
       state.lines.push({ startMs: ms, text: "", isInstrumental: true });
       state.lines.sort((a, b) => a.startMs - b.startMs);
       markDirty();
@@ -903,6 +1058,7 @@
       renderPreview();
     };
     $("btnSort").onclick = () => {
+      pushUndo();
       state.lines.sort((a, b) => a.startMs - b.startMs);
       markDirty();
       renderLines();
@@ -910,6 +1066,7 @@
     };
     $("btnAddLine").onclick = () => {
       const ms = Math.round(audio.currentTime * 1000);
+      pushUndo();
       state.lines.push({ startMs: ms, text: "" });
       markDirty();
       renderLines();
@@ -919,8 +1076,9 @@
       const val = prompt("Shift ALL lines by milliseconds (e.g. -250 or +150):", "0");
       if (val === null) return;
       const delta = parseInt(val, 10);
-      if (!Number.isFinite(delta)) return;
-      state.lines.forEach((l) => { l.startMs = Math.max(0, l.startMs + delta); });
+      if (!Number.isFinite(delta) || delta === 0) return;
+      pushUndo();
+      state.lines.forEach((l) => { applyStartMs(l, l.startMs + delta); });
       markDirty();
       renderLines();
       renderPreview();
@@ -932,6 +1090,7 @@
     $("btnPasteReplace").onclick = () => {
       const raw = $("pasteArea").value;
       const rows = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      pushUndo();
       state.lines = rows.map((text, idx) => ({ startMs: idx * 2000, text }));
       state.tapIndex = 0;
       $("pasteModal").classList.remove("open");
@@ -950,27 +1109,51 @@
         saveLyrics();
         return;
       }
+      if (!typing && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (!typing && e.ctrlKey && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+        return;
+      }
       if (typing) return;
 
-      if (e.code === "Space" && e.shiftKey) {
+      if (e.code === "Space") {
         e.preventDefault();
         audio.paused ? audio.play() : audio.pause();
-      } else if (e.code === "Space" && state.tapMode) {
+      } else if (e.key === "Enter" && state.tapMode) {
         e.preventDefault();
         if (state.tapIndex < state.lines.length) {
-          state.lines[state.tapIndex].startMs = Math.round(audio.currentTime * 1000);
+          pushUndo();
+          applyStartMs(state.lines[state.tapIndex], Math.round(audio.currentTime * 1000));
           state.tapIndex++;
           markDirty();
           renderLines();
           renderPreview();
           updateTapInfo();
         }
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === "ArrowLeft" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        nudgeLine(currentPhraseIndex(), -100);
+      } else if (e.key === "ArrowRight" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        nudgeLine(currentPhraseIndex(), 100);
+      } else if (e.key === "ArrowLeft" && e.altKey) {
         e.preventDefault();
         audio.currentTime = Math.max(0, audio.currentTime - 2);
-      } else if (e.key === "ArrowRight") {
+      } else if (e.key === "ArrowRight" && e.altKey) {
         e.preventDefault();
         audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 2);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        stepPhrase(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        stepPhrase(1);
       } else if (e.key.toLowerCase() === "i") {
         e.preventDefault();
         $("btnInsertInst").click();

@@ -79,9 +79,9 @@ def validate_lyrics_payload(version_id: str, payload: object) -> tuple[bool, str
 
         end_ms = item.get("endMs")
         if end_ms is not None:
-            if not isinstance(end_ms, (int, float)) or isinstance(end_ms, bool) or end_ms < start_ms:
-                return False, f"Line {i} 'endMs' must be >= startMs.", None
-            end_ms = int(round(end_ms))
+            if not isinstance(end_ms, (int, float)) or isinstance(end_ms, bool):
+                return False, f"Line {i} 'endMs' must be a number.", None
+            end_ms = max(start_ms, int(round(end_ms)))
 
         entry: dict = {"startMs": start_ms}
         if end_ms is not None:
