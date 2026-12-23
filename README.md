@@ -1,16 +1,23 @@
-# scripturesongs
+# Scripture Songs
 
-A new Flutter project.
+A Flutter app that puts the Berean Standard Bible (BSB) to music with offline playback, typographic book-cover artwork, and synced scrolling lyrics.
 
-## Getting Started
+## Documentation
 
-This project is a starting point for a Flutter application.
+- [Adding Songs & Syncing Lyrics](docs/adding-songs-and-lyrics.md) — Step-by-step guide for adding tracks to `assets/catalog.json`, generating initial timings with an AI agent + `stable-ts`, and fine-tuning them in the local Lyrics Sync Studio.
+- [UI & Lyrics Plan](docs/ui-and-lyrics-plan.md) — Design and architecture specification for the editorial UI makeover and synced lyrics system.
 
-A few resources to get you started if this is your first Flutter project:
+## Lyrics Sync Studio
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+python3 tools/lyrics_sync/server.py
+# Open http://127.0.0.1:8765
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Development
+
+```bash
+flutter pub get
+flutter analyze --fatal-infos --fatal-warnings
+flutter test
+```
