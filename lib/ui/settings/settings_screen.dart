@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:scripturesongs/app_state.dart';
 import 'package:scripturesongs/services/service_locator.dart';
 import 'package:scripturesongs/ui/about/about_screen.dart';
@@ -60,14 +59,7 @@ class SettingsScreen extends StatelessWidget {
                       'Theme',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Choose warm parchment light, charcoal dark, or match your device.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colors.inkSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     ValueListenableBuilder<ThemeMode>(
                       valueListenable: appState.currentTheme,
                       builder: (context, themeMode, _) {
@@ -75,21 +67,45 @@ class SettingsScreen extends StatelessWidget {
                           width: double.infinity,
                           child: SegmentedButton<ThemeMode>(
                             showSelectedIcon: false,
+                            style: const ButtonStyle(
+                              padding: WidgetStatePropertyAll(
+                                EdgeInsets.symmetric(horizontal: 10),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                            ),
                             segments: const [
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.light,
-                                icon: Icon(Icons.light_mode_outlined, size: 18),
-                                label: Text('Light'),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Light',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
                               ),
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.system,
-                                icon: Icon(Icons.smartphone_outlined, size: 18),
-                                label: Text('System'),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'System',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
                               ),
                               ButtonSegment<ThemeMode>(
                                 value: ThemeMode.dark,
-                                icon: Icon(Icons.dark_mode_outlined, size: 18),
-                                label: Text('Dark'),
+                                label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Dark',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
                               ),
                             ],
                             selected: {themeMode},
@@ -118,65 +134,23 @@ class SettingsScreen extends StatelessWidget {
             Card(
               margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 4,
-                    ),
-                    leading: Icon(
-                      Icons.info_outline_rounded,
-                      color: colors.brandAccent,
-                    ),
-                    title: const Text('About Scripture Songs'),
-                    subtitle: Text(
-                      'Mission, Berean Standard Bible & contact',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: colors.inkTertiary,
-                    ),
-                    onTap: () {
-                      if (onOpenAbout != null) {
-                        onOpenAbout!();
-                      } else {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const AboutScreen(),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                  const Divider(indent: 18, endIndent: 18),
-                  FutureBuilder<PackageInfo>(
-                    future: PackageInfo.fromPlatform(),
-                    builder: (context, snapshot) {
-                      final version = snapshot.data?.version ?? '…';
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                        ),
-                        leading: Icon(
-                          Icons.tag_rounded,
-                          color: colors.inkTertiary,
-                        ),
-                        title: const Text('Version'),
-                        trailing: Text(
-                          version,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 4,
+                ),
+                title: const Text('About Scripture Songs'),
+                onTap: () {
+                  if (onOpenAbout != null) {
+                    onOpenAbout!();
+                  } else {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AboutScreen(),
+                      ),
+                    );
+                  }
+                },
               ),
             ),
           ],

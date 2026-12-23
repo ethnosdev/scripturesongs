@@ -22,7 +22,14 @@ class AudioManager {
     ),
   );
 
+  static const _fadeInDuration = Duration(milliseconds: 220);
+  static const _fadeOutDuration = Duration(milliseconds: 240);
+  static const _fadeStepDuration = Duration(milliseconds: 16);
+
   final List<StreamSubscription<dynamic>> _subscriptions = [];
+  int _fadeToken = 0;
+  double _currentVolume = 1.0;
+  bool _isFadingOut = false;
 
   AudioManager() {
     _init();
@@ -120,7 +127,7 @@ class AudioManager {
         if (processingState == ProcessingState.loading ||
             processingState == ProcessingState.buffering) {
           playButtonNotifier.value = ButtonState.loading;
-        } else if (!isPlaying) {
+        } else if (!isPlaying || _isFadingOut) {
           playButtonNotifier.value = ButtonState.paused;
         } else {
           playButtonNotifier.value = ButtonState.playing;
@@ -131,8 +138,84 @@ class AudioManager {
 
   // --- Controls ---
 
-  void play() => _audioPlayer.play();
-  void pause() => _audioPlayer.pause();
+  void play() {
+    final token = ++_fadeToken;
+    _isFadingOut = false;
+    final startVolume = _audioPlayer.playing ? _currentVolume : 0.0;
+    if (_audioPlayer.playing) {
+      playButtonNotifier.value = ButtonState.playing;
+    }
+    unawaited(_playWithFade(token, startVolume));
+  }
+
+  Future<void> _playWithFade(int token, double startVolume) async {
+    await _setVolumeSafe(startVolume);
+    if (token != _fadeToken) return;
+    unawaited(_audioPlayer.play());
+    await _fadeVolume(to: 1.0, duration: _fadeInDuration, token: token);
+  }
+
+  void pause() {
+    if (!_audioPlayer.playing && !_isFadingOut) return;
+    if (_isFadingOut) return;
+
+    final token = ++_fadeToken;
+    _isFadingOut = true;
+    // Reflect paused state immediately so the button feels responsive while fading out.
+    playButtonNotifier.value = ButtonState.paused;
+    unawaited(_fadeOutAndPause(token));
+  }
+
+  Future<void> _fadeOutAndPause(int token) async {
+    await _fadeVolume(to: 0.0, duration: _fadeOutDuration, token: token);
+    if (token != _fadeToken) return;
+    await _audioPlayer.pause();
+    _isFadingOut = false;
+    // Restore volume to full so lock-screen / headset resumes are never silent.
+    await _setVolumeSafe(1.0);
+  }
+
+  Future<void> _fadeVolume({
+    required double to,
+    required Duration duration,
+    required int token,
+  }) async {
+    final from = _currentVolume;
+    final delta = to - from;
+    if (delta.abs() < 0.005 || duration <= Duration.zero) {
+      await _setVolumeSafe(to);
+      return;
+    }
+
+    final totalMs = duration.inMilliseconds;
+    final stopwatch = Stopwatch()..start();
+
+    while (token == _fadeToken) {
+      final elapsedMs = stopwatch.elapsedMilliseconds;
+      final t = (elapsedMs / totalMs).clamp(0.0, 1.0);
+      // Perceptual curve: quadratic ease-in for fade-in, ease-out-into-silence for fade-out.
+      final curved = to > from ? t * t : 1.0 - (1.0 - t) * (1.0 - t);
+      await _setVolumeSafe(from + delta * curved);
+      if (t >= 1.0) break;
+      await Future<void>.delayed(_fadeStepDuration);
+    }
+  }
+
+  Future<void> _setVolumeSafe(double volume) async {
+    final clamped = volume.clamp(0.0, 1.0);
+    _currentVolume = clamped;
+    try {
+      await _audioPlayer.setVolume(clamped);
+    } catch (_) {
+      // Ignore if player was disposed mid-fade.
+    }
+  }
+
+  void _cancelFade() {
+    _fadeToken++;
+    _isFadingOut = false;
+  }
+
   void seek(Duration position) => _audioPlayer.seek(position);
   void previous() => _audioPlayer.seekToPrevious();
 
@@ -152,7 +235,9 @@ class AudioManager {
       await _audioPlayer.seek(Duration.zero, index: index);
 
   void stop() async {
+    _cancelFade();
     await _audioPlayer.stop();
+    await _setVolumeSafe(1.0);
     currentSongNotifier.value = null;
   }
 
@@ -223,6 +308,7 @@ class AudioManager {
   }
 
   void dispose() {
+    _cancelFade();
     for (final sub in _subscriptions) {
       sub.cancel();
     }
