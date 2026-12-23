@@ -140,6 +140,10 @@ class SettingsScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 title: const Text('About Scripture Songs'),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.inkTertiary,
+                ),
                 onTap: () {
                   if (onOpenAbout != null) {
                     onOpenAbout!();
