@@ -137,40 +137,14 @@ class _AboutScreenState extends State<AboutScreen> {
                 style: baseStyle,
               ),
               const SizedBox(height: 36),
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    children: [
-                      Icon(Icons.mail_outline_rounded, color: colors.brandAccent),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Get in touch',
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(color: colors.inkPrimary),
-                            ),
-                            Text(
-                              'contact@ethnos.dev',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: _copyEmail,
-                        icon: Icon(
-                          _isCopied ? Icons.check_rounded : Icons.copy_rounded,
-                          size: 16,
-                        ),
-                        label: Text(_isCopied ? 'Copied' : 'Copy'),
-                      ),
-                    ],
+              Center(
+                child: FilledButton.tonalIcon(
+                  onPressed: _copyEmail,
+                  icon: Icon(
+                    _isCopied ? Icons.check_rounded : Icons.copy_rounded,
+                    size: 16,
                   ),
+                  label: Text(_isCopied ? 'Copied' : 'contact@ethnos.dev'),
                 ),
               ),
             ],
