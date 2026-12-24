@@ -5,6 +5,7 @@ import 'package:scripturesongs/services/audio_manager.dart';
 import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/service_locator.dart';
 import 'package:scripturesongs/ui/home/home_manager.dart';
+import 'package:scripturesongs/ui/player/mini_player_bar.dart';
 import 'package:scripturesongs/ui/theme/app_theme.dart';
 import 'package:scripturesongs/ui/theme/book_cover_theme.dart';
 import 'package:scripturesongs/ui/widgets/book_cover_card.dart';
@@ -13,6 +14,7 @@ class AlbumDetailScreen extends StatelessWidget {
   final String collectionId;
   final VoidCallback? onBack;
   final bool showBackButton;
+  final bool hasFloatingMiniPlayer;
   final double bottomPadding;
 
   const AlbumDetailScreen({
@@ -20,13 +22,15 @@ class AlbumDetailScreen extends StatelessWidget {
     required this.collectionId,
     this.onBack,
     this.showBackButton = true,
-    this.bottomPadding = 112,
+    this.hasFloatingMiniPlayer = true,
+    this.bottomPadding = MiniPlayerBar.defaultBottomPadding,
   });
 
   @override
   Widget build(BuildContext context) {
     final homeManager = getIt<HomeManager>();
     final downloadManager = getIt<DownloadManager>();
+    final audioManager = getIt<AudioManager>();
     final colors = EditorialColors.of(context);
     final isFavorites = collectionId == BookCoverTheme.favoritesCollectionId;
 
@@ -218,24 +222,39 @@ class AlbumDetailScreen extends StatelessWidget {
                     ),
                   )
                 else
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(12, 4, 12, bottomPadding),
-                    sliver: SliverList.separated(
-                      itemCount: tracks.length,
-                      separatorBuilder: (_, _) => Divider(
-                        indent: 58,
-                        endIndent: 16,
-                        color: colors.borderSubtle.withValues(alpha: 0.65),
-                      ),
-                      itemBuilder: (context, index) {
-                        return _AlbumTrackRow(
-                          track: tracks[index],
-                          index: index,
-                          collectionId: collectionId,
-                          palette: palette,
-                        );
-                      },
-                    ),
+                  ValueListenableBuilder<MediaItem?>(
+                    valueListenable: audioManager.currentSongNotifier,
+                    builder: (context, currentMedia, _) {
+                      final resolvedBottom = MiniPlayerBar.scrollBottomPadding(
+                        context,
+                        hasTrack: hasFloatingMiniPlayer && currentMedia != null,
+                        basePadding: bottomPadding,
+                      );
+                      return SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          12,
+                          4,
+                          12,
+                          resolvedBottom,
+                        ),
+                        sliver: SliverList.separated(
+                          itemCount: tracks.length,
+                          separatorBuilder: (_, _) => Divider(
+                            indent: 58,
+                            endIndent: 16,
+                            color: colors.borderSubtle.withValues(alpha: 0.65),
+                          ),
+                          itemBuilder: (context, index) {
+                            return _AlbumTrackRow(
+                              track: tracks[index],
+                              index: index,
+                              collectionId: collectionId,
+                              palette: palette,
+                            );
+                          },
+                        ),
+                      );
+                    },
                   ),
               ],
             );

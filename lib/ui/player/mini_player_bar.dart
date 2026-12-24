@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scripturesongs/services/audio_manager.dart';
@@ -10,7 +12,36 @@ import 'package:scripturesongs/ui/widgets/book_cover_card.dart';
 class MiniPlayerBar extends StatelessWidget {
   final VoidCallback? onTap;
 
+  static const double defaultBottomPadding = 36;
+  static const double defaultBreathingRoom = 24;
+
   const MiniPlayerBar({super.key, this.onTap});
+
+  /// Estimated rendered height of the floating miniplayer bar itself,
+  /// excluding the bottom system safe-area inset.
+  static double estimatedHeight(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final titleHeight = textScaler.scale(14) * 1.45;
+    final subtitleHeight = textScaler.scale(11.5) * 1.35;
+    final rowContentHeight = math.max(48.0, titleHeight + subtitleHeight);
+    // outer padding (4 + 10) + border (1 + 1) + inner padding (8 + 8)
+    // + row content + progress bar (2.5)
+    return 14.0 + 2.0 + 16.0 + rowContentHeight + 2.5;
+  }
+
+  /// Bottom scroll clearance for content sitting underneath [MiniPlayerBar].
+  static double scrollBottomPadding(
+    BuildContext context, {
+    required bool hasTrack,
+    double basePadding = defaultBottomPadding,
+    double breathingRoom = defaultBreathingRoom,
+  }) {
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    if (!hasTrack) {
+      return safeBottom + basePadding;
+    }
+    return safeBottom + estimatedHeight(context) + breathingRoom;
+  }
 
   @override
   Widget build(BuildContext context) {

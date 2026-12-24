@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,16 +26,25 @@ enum NowPlayingPresentation { modal, panel, theater }
 
 class NowPlayingSheet {
   static Future<void> show(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final systemInsets = EdgeInsets.only(
+      top: math.max(mediaQuery.padding.top, mediaQuery.viewPadding.top),
+      bottom: math.max(
+        mediaQuery.padding.bottom,
+        mediaQuery.viewPadding.bottom,
+      ),
+    );
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: false,
       backgroundColor: Colors.transparent,
-      builder: (context) => SizedBox(
-        height: MediaQuery.sizeOf(context).height,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.sizeOf(sheetContext).height,
         child: NowPlayingView(
           presentation: NowPlayingPresentation.modal,
-          onCollapse: () => Navigator.of(context).pop(),
+          systemInsets: systemInsets,
+          onCollapse: () => Navigator.of(sheetContext).pop(),
         ),
       ),
     );
@@ -44,6 +56,7 @@ class NowPlayingView extends StatefulWidget {
   final VoidCallback? onCollapse;
   final VoidCallback? onToggleTheater;
   final Future<bool> Function(BibleReference reference)? onOpenInBsb;
+  final EdgeInsets? systemInsets;
 
   const NowPlayingView({
     super.key,
@@ -51,6 +64,7 @@ class NowPlayingView extends StatefulWidget {
     this.onCollapse,
     this.onToggleTheater,
     this.onOpenInBsb,
+    this.systemInsets,
   });
 
   @override
@@ -217,13 +231,30 @@ class _NowPlayingViewState extends State<NowPlayingView>
 
         const inkLight = Color(0xFFFAF5EC);
         final inkMuted = inkLight.withValues(alpha: 0.68);
+        final useSystemInsets = isModal || isTheater;
+        final mediaQuery = MediaQuery.of(context);
+        final minimumInsets = useSystemInsets
+            ? EdgeInsets.only(
+                top:
+                    math.max(
+                      mediaQuery.viewPadding.top,
+                      widget.systemInsets?.top ?? 0.0,
+                    ) +
+                    (isModal ? 10.0 : 0.0),
+                bottom: math.max(
+                  mediaQuery.viewPadding.bottom,
+                  widget.systemInsets?.bottom ?? 0.0,
+                ),
+              )
+            : EdgeInsets.zero;
 
-        return AmbientBackdrop(
+        final content = AmbientBackdrop(
           palette: palette,
           immersive: true,
           child: SafeArea(
-            top: isModal || isTheater,
-            bottom: isModal || isTheater,
+            top: useSystemInsets,
+            bottom: useSystemInsets,
+            minimum: minimumInsets,
             child: Stack(
               children: [
                 Column(
@@ -329,6 +360,19 @@ class _NowPlayingViewState extends State<NowPlayingView>
               ],
             ),
           ),
+        );
+
+        if (!useSystemInsets) return content;
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarIconBrightness: Brightness.light,
+          ),
+          child: content,
         );
       },
     );

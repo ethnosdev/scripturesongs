@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:just_audio/just_audio.dart';
@@ -23,6 +24,7 @@ import 'package:scripturesongs/ui/settings/settings_screen.dart';
 import 'package:scripturesongs/ui/shell/adaptive_shell.dart';
 import 'package:scripturesongs/ui/theme/app_theme.dart';
 import 'package:scripturesongs/ui/theme/book_cover_theme.dart';
+import 'package:scripturesongs/ui/widgets/ambient_backdrop.dart';
 
 class _FakeApiService extends ApiService {
   final Catalog _cat;
@@ -306,4 +308,158 @@ void main() {
       });
     }
   }
+
+  for (final textScale in [1.0, 1.3]) {
+    testWidgets(
+      'Home bottom card clears MiniPlayerBar with system nav inset (textScale=$textScale)',
+      (tester) async {
+        const viewport = Size(360, 780);
+        const safePadding = EdgeInsets.only(top: 44, bottom: 48);
+        tester.view.physicalSize = viewport;
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = const FakeViewPadding(top: 44, bottom: 48);
+        tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 48);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPadding);
+        addTearDown(tester.view.resetViewPadding);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                padding: safePadding,
+                viewPadding: safePadding,
+                textScaler: TextScaler.linear(textScale),
+              ),
+              child: child!,
+            ),
+            home: const AdaptiveShell(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollable = find.byType(Scrollable).first;
+        final scrollState = tester.state<ScrollableState>(scrollable);
+        scrollState.position.jumpTo(scrollState.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        final judeCardOffline = find.text('0 / 1 offline').last;
+        final offlineRect = tester.getRect(judeCardOffline);
+        final miniPlayerMaterial = find.descendant(
+          of: find.byType(MiniPlayerBar),
+          matching: find.byType(Material),
+        );
+        final miniPlayerRect = tester.getRect(miniPlayerMaterial.first);
+
+        expect(
+          offlineRect.bottom,
+          lessThanOrEqualTo(miniPlayerRect.top - 12),
+          reason:
+              'Jude offline label (${offlineRect.bottom}) should sit clearly above MiniPlayerBar (${miniPlayerRect.top})',
+        );
+
+        // Verify padding collapses back when miniplayer hides.
+        final expandedMaxExtent = scrollState.position.maxScrollExtent;
+        final audio = GetIt.instance<AudioManager>() as _FakeAudioManager;
+        audio.currentSongNotifier.value = null;
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: find.byType(MiniPlayerBar),
+            matching: find.byType(Material),
+          ),
+          findsNothing,
+        );
+        expect(
+          scrollState.position.maxScrollExtent,
+          lessThan(expandedMaxExtent),
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'NowPlayingSheet preserves top/bottom safe areas and sets light overlay icons',
+    (tester) async {
+      const viewport = Size(390, 844);
+      const topInset = 44.0;
+      const bottomInset = 34.0;
+      tester.view.physicalSize = viewport;
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.padding = const FakeViewPadding(
+        top: topInset,
+        bottom: bottomInset,
+      );
+      tester.view.viewPadding = const FakeViewPadding(
+        top: topInset,
+        bottom: bottomInset,
+      );
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const AdaptiveShell(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(MiniPlayerBar));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final backdropRect = tester.getRect(find.byType(AmbientBackdrop));
+      expect(backdropRect.top, equals(0));
+      expect(backdropRect.bottom, equals(viewport.height));
+
+      final minimizeRect = tester.getRect(
+        find.byIcon(Icons.keyboard_arrow_down_rounded),
+      );
+      final titleRect = tester.getRect(
+        find.descendant(
+          of: find.byType(NowPlayingView),
+          matching: find.text('Grace and peace to you'),
+        ).first,
+      );
+      final lyricsRect = tester.getRect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Icon &&
+              (w.icon == Icons.lyrics_outlined ||
+                  w.icon == Icons.lyrics_rounded),
+        ),
+      );
+
+      expect(minimizeRect.top, greaterThanOrEqualTo(topInset + 10));
+      expect(titleRect.top, greaterThanOrEqualTo(topInset + 10));
+      expect(lyricsRect.top, greaterThanOrEqualTo(topInset + 10));
+
+      final shareRect = tester.getRect(find.byIcon(Icons.ios_share_rounded));
+      expect(shareRect.bottom, lessThanOrEqualTo(viewport.height - bottomInset));
+
+      final annotatedRegion = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.descendant(
+          of: find.byType(NowPlayingView),
+          matching: find.byWidgetPredicate(
+            (w) => w is AnnotatedRegion<SystemUiOverlayStyle>,
+          ),
+        ),
+      );
+      expect(
+        annotatedRegion.value.statusBarIconBrightness,
+        equals(Brightness.light),
+      );
+      expect(annotatedRegion.value.statusBarBrightness, equals(Brightness.dark));
+      expect(
+        annotatedRegion.value.systemNavigationBarIconBrightness,
+        equals(Brightness.light),
+      );
+    },
+  );
 }

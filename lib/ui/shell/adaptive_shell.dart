@@ -406,14 +406,16 @@ class _AdaptiveShellState extends State<AdaptiveShell>
   }
 
   Widget _buildCenterPane({required bool isDesktop}) {
-    final bottomPad = isDesktop ? 36.0 : 112.0;
+    final hasMiniPlayer = !isDesktop;
+    const baseBottomPad = MiniPlayerBar.defaultBottomPadding;
 
     if (_selectedCollectionId != null) {
       return AlbumDetailScreen(
         collectionId: _selectedCollectionId!,
         showBackButton: _destination == ShellDestination.library,
         onBack: () => setState(() => _selectedCollectionId = null),
-        bottomPadding: bottomPad,
+        hasFloatingMiniPlayer: hasMiniPlayer,
+        bottomPadding: baseBottomPad,
       );
     }
 
@@ -421,7 +423,8 @@ class _AdaptiveShellState extends State<AdaptiveShell>
       case ShellDestination.library:
         return AlbumsHomeScreen(
           showTopActions: false,
-          bottomPadding: bottomPad,
+          hasFloatingMiniPlayer: hasMiniPlayer,
+          bottomPadding: baseBottomPad,
           onOpenCollection: (id) {
             setState(() {
               if (id == BookCoverTheme.favoritesCollectionId) {
@@ -438,10 +441,15 @@ class _AdaptiveShellState extends State<AdaptiveShell>
         return AlbumDetailScreen(
           collectionId: BookCoverTheme.favoritesCollectionId,
           showBackButton: false,
-          bottomPadding: bottomPad,
+          hasFloatingMiniPlayer: hasMiniPlayer,
+          bottomPadding: baseBottomPad,
         );
       case ShellDestination.downloads:
-        return DownloadsScreen(embedded: true, bottomPadding: bottomPad);
+        return DownloadsScreen(
+          embedded: true,
+          hasFloatingMiniPlayer: hasMiniPlayer,
+          bottomPadding: baseBottomPad,
+        );
       case ShellDestination.settings:
         return SettingsScreen(
           embedded: true,

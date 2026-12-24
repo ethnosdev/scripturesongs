@@ -1,20 +1,25 @@
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scripturesongs/models/catalog_models.dart';
 import 'package:scripturesongs/services/api_service.dart';
+import 'package:scripturesongs/services/audio_manager.dart';
 import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/service_locator.dart';
+import 'package:scripturesongs/ui/player/mini_player_bar.dart';
 import 'package:scripturesongs/ui/theme/app_theme.dart';
 import 'package:scripturesongs/ui/theme/book_cover_theme.dart';
 import 'package:scripturesongs/ui/widgets/book_cover_card.dart';
 
 class DownloadsScreen extends StatefulWidget {
   final bool embedded;
+  final bool hasFloatingMiniPlayer;
   final double bottomPadding;
 
   const DownloadsScreen({
     super.key,
     this.embedded = false,
-    this.bottomPadding = 36,
+    this.hasFloatingMiniPlayer = false,
+    this.bottomPadding = MiniPlayerBar.defaultBottomPadding,
   });
 
   @override
@@ -51,6 +56,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   @override
   Widget build(BuildContext context) {
     final apiService = getIt<ApiService>();
+    final audioManager = getIt<AudioManager>();
     final colors = EditorialColors.of(context);
 
     final body = FutureBuilder<Catalog>(
@@ -60,42 +66,67 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         final catalog = snapshot.data!;
-        return ListView.builder(
-          padding: EdgeInsets.fromLTRB(
-            widget.embedded ? 28 : 16,
-            widget.embedded ? 28 : 12,
-            widget.embedded ? 28 : 16,
-            widget.bottomPadding,
-          ),
-          itemCount: catalog.collections.length + (widget.embedded ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (widget.embedded && index == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'OFFLINE LIBRARY',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        letterSpacing: 1.4,
-                        color: colors.inkTertiary,
+        Widget buildList(double resolvedBottomPadding) {
+          return ListView.builder(
+            padding: EdgeInsets.fromLTRB(
+              widget.embedded ? 28 : 16,
+              widget.embedded ? 28 : 12,
+              widget.embedded ? 28 : 16,
+              resolvedBottomPadding,
+            ),
+            itemCount: catalog.collections.length + (widget.embedded ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (widget.embedded && index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'OFFLINE LIBRARY',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          letterSpacing: 1.4,
+                          color: colors.inkTertiary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Downloads',
-                      style: Theme.of(context).textTheme.displayMedium,
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'Downloads',
+                        style: Theme.of(context).textTheme.displayMedium,
+                      ),
+                    ],
+                  ),
+                );
+              }
+              final colIndex = widget.embedded ? index - 1 : index;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _CollectionDownloadCard(
+                  collection: catalog.collections[colIndex],
                 ),
               );
-            }
-            final colIndex = widget.embedded ? index - 1 : index;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _CollectionDownloadCard(
-                collection: catalog.collections[colIndex],
+            },
+          );
+        }
+
+        if (!widget.hasFloatingMiniPlayer) {
+          return buildList(
+            MiniPlayerBar.scrollBottomPadding(
+              context,
+              hasTrack: false,
+              basePadding: widget.bottomPadding,
+            ),
+          );
+        }
+
+        return ValueListenableBuilder<MediaItem?>(
+          valueListenable: audioManager.currentSongNotifier,
+          builder: (context, currentMedia, _) {
+            return buildList(
+              MiniPlayerBar.scrollBottomPadding(
+                context,
+                hasTrack: currentMedia != null,
+                basePadding: widget.bottomPadding,
               ),
             );
           },
