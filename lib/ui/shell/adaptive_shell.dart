@@ -1,5 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:scripturesongs/models/catalog_models.dart';
 import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/service_locator.dart';
@@ -37,6 +42,21 @@ class _AdaptiveShellState extends State<AdaptiveShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _downloadManager.errorNotifier.addListener(_showErrorSnackBar);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_requestNotificationPermissionIfNeeded());
+    });
+  }
+
+  Future<void> _requestNotificationPermissionIfNeeded() async {
+    if (kIsWeb || !Platform.isAndroid || !mounted) return;
+    try {
+      final status = await Permission.notification.status;
+      if (mounted && status.isDenied) {
+        await Permission.notification.request();
+      }
+    } catch (e) {
+      debugPrint('Notification permission request failed: $e');
+    }
   }
 
   @override

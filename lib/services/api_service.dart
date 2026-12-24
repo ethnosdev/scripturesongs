@@ -14,6 +14,9 @@ class ApiService {
 
   Future<Collection?> getCollection(String id) async {
     final cat = await getCatalog();
-    return cat.collections.firstWhere((c) => c.id == id);
+    for (final c in cat.collections) {
+      if (c.id == id) return c;
+    }
+    return null;
   }
 }

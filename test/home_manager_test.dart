@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,7 @@ class _FakeAudioManager implements AudioManager {
     ),
   );
 
+  bool throwOnSetPlaylist = false;
   int stopCalls = 0;
 
   @override
@@ -83,7 +85,11 @@ class _FakeAudioManager implements AudioManager {
     List<String> filePaths, {
     String? initialTrackId,
     Duration? initialPosition,
-  }) async {}
+  }) async {
+    if (throwOnSetPlaylist) {
+      throw Exception('Simulated audio load failure');
+    }
+  }
   @override
   void dispose() {}
 }
@@ -110,16 +116,24 @@ class _FakeDownloadManager implements DownloadManager {
   Future<void> deleteCollection(Collection collection) async {}
 }
 
-class _FakeStorageService extends StorageService {}
+class _FakeStorageService extends StorageService {
+  final File? fileOverride;
+  _FakeStorageService({this.fileOverride});
+
+  @override
+  Future<File> getFileForVersion(String versionId) async =>
+      fileOverride ?? super.getFileForVersion(versionId);
+}
 
 class _FakeUserSettings extends UserSettings {
   List<String> favs = [];
+  Map<String, dynamic>? playbackState;
   @override
   Future<List<String>> getFavoriteSongIds() async => favs;
   @override
   Future<void> setFavoriteSongIds(List<String> ids) async => favs = ids;
   @override
-  Future<Map<String, dynamic>?> getPlaybackState() async => null;
+  Future<Map<String, dynamic>?> getPlaybackState() async => playbackState;
   @override
   Future<void> savePlaybackState(
     String collectionId,
@@ -253,4 +267,90 @@ void main() {
     expect(missing, isNull);
     expect(await service.hasLyricsForVersion('missing_v1'), isFalse);
   });
+
+  test(
+    'HomeManager falls back to first collection when saved collectionId is missing',
+    () async {
+      final catalog = Catalog(
+        collections: [
+          Collection(
+            id: 'philippians',
+            title: 'Philippians',
+            tracks: [
+              Track(
+                id: 'p1',
+                title: 'Grace and peace',
+                reference: 'Phil 1:1-2',
+                versions: [Version(id: 'p1_v1', url: 'https://example.com/1')],
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final fakeSettings = _FakeUserSettings()
+        ..playbackState = {
+          'collectionId': 'deleted_collection',
+          'trackId': 'old_track',
+          'position': const Duration(seconds: 12),
+        };
+      final manager = HomeManager(
+        apiService: _FakeApiService(catalog),
+        audioManager: _FakeAudioManager(),
+        downloadManager: _FakeDownloadManager(),
+        storageService: _FakeStorageService(),
+        userSettings: fakeSettings,
+      );
+
+      await manager.init();
+      expect(manager.playingCollectionId.value, 'philippians');
+      expect(manager.playingTracks.value.length, 1);
+
+      manager.dispose();
+    },
+  );
+
+  test(
+    'HomeManager.init completes when setPlaylist throws during restore',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('ss_test_');
+      final tempFile = File('${tempDir.path}/p1_v1.mp3')
+        ..writeAsBytesSync([1, 2, 3]);
+      addTearDown(() => tempDir.delete(recursive: true));
+
+      final catalog = Catalog(
+        collections: [
+          Collection(
+            id: 'philippians',
+            title: 'Philippians',
+            tracks: [
+              Track(
+                id: 'p1',
+                title: 'Grace and peace',
+                reference: 'Phil 1:1-2',
+                versions: [Version(id: 'p1_v1', url: 'https://example.com/1')],
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final fakeAudio = _FakeAudioManager()..throwOnSetPlaylist = true;
+      final fakeDownloads = _FakeDownloadManager()
+        ..trackStatuses.value = {'p1': TrackStatus.downloaded};
+      final manager = HomeManager(
+        apiService: _FakeApiService(catalog),
+        audioManager: fakeAudio,
+        downloadManager: fakeDownloads,
+        storageService: _FakeStorageService(fileOverride: tempFile),
+        userSettings: _FakeUserSettings(),
+      );
+
+      await manager.init();
+      expect(manager.playingCollectionId.value, 'philippians');
+      expect(manager.collectionsNotifier.value.length, 1);
+
+      manager.dispose();
+    },
+  );
 }

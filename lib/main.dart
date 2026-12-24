@@ -1,8 +1,7 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:scripturesongs/app_state.dart';
 import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/migration_service.dart';
@@ -15,27 +14,49 @@ import 'package:scripturesongs/ui/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isAndroid) {
-    await Permission.notification.request();
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.ethnosdev.scripturesongs.channel.audio',
+      androidNotificationChannelName: 'Audio playback',
+      androidNotificationOngoing: true,
+    );
+  } catch (e, st) {
+    debugPrint('JustAudioBackground.init failed: $e\n$st');
   }
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.ethnosdev.scripturesongs.channel.audio',
-    androidNotificationChannelName: 'Audio playback',
-    androidNotificationOngoing: true,
-  );
 
   setupLocator();
 
-  // TODO: delete the migration service after a time.
-  await getIt<MigrationService>().runMigration();
-
-  await getIt<DownloadManager>().init();
-  await getIt<HomeManager>().init();
-
-  final userSettings = getIt<UserSettings>();
-  final hasSeenOnboarding = await userSettings.getHasSeenOnboarding();
+  bool hasSeenOnboarding = false;
+  try {
+    hasSeenOnboarding = await getIt<UserSettings>().getHasSeenOnboarding();
+  } catch (e, st) {
+    debugPrint('Failed to read onboarding setting: $e\n$st');
+  }
 
   runApp(MyApp(showOnboarding: !hasSeenOnboarding));
+
+  unawaited(_initializeServices());
+}
+
+Future<void> _initializeServices() async {
+  // TODO: delete the migration service after a time.
+  try {
+    await getIt<MigrationService>().runMigration();
+  } catch (e, st) {
+    debugPrint('MigrationService failed: $e\n$st');
+  }
+
+  try {
+    await getIt<DownloadManager>().init();
+  } catch (e, st) {
+    debugPrint('DownloadManager.init failed: $e\n$st');
+  }
+
+  try {
+    await getIt<HomeManager>().init();
+  } catch (e, st) {
+    debugPrint('HomeManager.init failed: $e\n$st');
+  }
 }
 
 class MyApp extends StatelessWidget {

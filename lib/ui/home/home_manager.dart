@@ -113,9 +113,17 @@ class HomeManager {
 
     final state = await _userSettings.getPlaybackState();
     if (state != null) {
-      _initialTrackIdToRestore = state['trackId'] as String?;
-      _initialPositionToRestore = state['position'] as Duration?;
-      await _setPlayingCollection(state['collectionId'] as String);
+      final restoredCollectionId = state['collectionId'] as String;
+      final isValidCollection =
+          restoredCollectionId == BookCoverTheme.favoritesCollectionId ||
+          findCollectionById(restoredCollectionId) != null;
+      if (isValidCollection) {
+        _initialTrackIdToRestore = state['trackId'] as String?;
+        _initialPositionToRestore = state['position'] as Duration?;
+        await _setPlayingCollection(restoredCollectionId);
+      } else if (catalog.collections.isNotEmpty) {
+        await _setPlayingCollection(catalog.collections.first.id);
+      }
     } else if (catalog.collections.isNotEmpty) {
       await _setPlayingCollection(catalog.collections.first.id);
     }
@@ -271,15 +279,19 @@ class HomeManager {
           ? currentPosition
           : _initialPositionToRestore;
 
-      await _audioManager.setPlaylist(
-        downloadedTracks,
-        filePaths,
-        initialTrackId: targetTrackId,
-        initialPosition: targetPosition,
-      );
+      try {
+        await _audioManager.setPlaylist(
+          downloadedTracks,
+          filePaths,
+          initialTrackId: targetTrackId,
+          initialPosition: targetPosition,
+        );
 
-      if (wasPlaying) {
-        _audioManager.play();
+        if (wasPlaying) {
+          _audioManager.play();
+        }
+      } catch (e, st) {
+        debugPrint('HomeManager: failed to sync playlist: $e\n$st');
       }
     }
 
