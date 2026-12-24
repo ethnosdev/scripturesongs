@@ -28,6 +28,8 @@ class NowPlayingSheet {
   static Future<void> show(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final systemInsets = EdgeInsets.only(
+      left: math.max(mediaQuery.padding.left, mediaQuery.viewPadding.left),
+      right: math.max(mediaQuery.padding.right, mediaQuery.viewPadding.right),
       top: math.max(mediaQuery.padding.top, mediaQuery.viewPadding.top),
       bottom: math.max(
         mediaQuery.padding.bottom,
@@ -38,6 +40,7 @@ class NowPlayingSheet {
       context: context,
       isScrollControlled: true,
       useSafeArea: false,
+      constraints: const BoxConstraints(maxWidth: double.infinity),
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => SizedBox(
         height: MediaQuery.sizeOf(sheetContext).height,
@@ -235,6 +238,14 @@ class _NowPlayingViewState extends State<NowPlayingView>
         final mediaQuery = MediaQuery.of(context);
         final minimumInsets = useSystemInsets
             ? EdgeInsets.only(
+                left: math.max(
+                  mediaQuery.viewPadding.left,
+                  widget.systemInsets?.left ?? 0.0,
+                ),
+                right: math.max(
+                  mediaQuery.viewPadding.right,
+                  widget.systemInsets?.right ?? 0.0,
+                ),
                 top:
                     math.max(
                       mediaQuery.viewPadding.top,

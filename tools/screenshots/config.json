@@ -1,0 +1,96 @@
+{
+  "slides_phone": [
+    {
+      "id": "01_library",
+      "headline": "Scripture Set\nto Music",
+      "subtitle": "Books of the Berean Standard Bible in song",
+      "theme": "parchment",
+      "motif": "arch",
+      "status_left": "dark",
+      "status_right": "dark"
+    },
+    {
+      "id": "02_lyrics",
+      "headline": "Sing Along with\nSynced Lyrics",
+      "subtitle": "Every phrase glides in time with the music",
+      "theme": "burgundy",
+      "motif": "arch",
+      "status_left": "light",
+      "status_right": "light"
+    },
+    {
+      "id": "03_album",
+      "headline": "Verse by Verse",
+      "subtitle": "Browse complete books and save favorites",
+      "theme": "indigo",
+      "motif": "compass",
+      "status_left": "dark",
+      "status_right": "dark"
+    },
+    {
+      "id": "04_cover",
+      "headline": "A Quiet Place\nto Listen",
+      "subtitle": "Warm, distraction-free playback",
+      "theme": "olive",
+      "motif": "botanical",
+      "status_left": "light",
+      "status_right": "light"
+    },
+    {
+      "id": "05_downloads",
+      "headline": "Listen Anywhere\nOffline",
+      "subtitle": "Download full books with one tap",
+      "theme": "parchment",
+      "motif": "horizon",
+      "status_left": "dark",
+      "status_right": "dark"
+    }
+  ],
+  "slides_tablet": [
+    {
+      "id": "01_library",
+      "headline": "Scripture Set to Music",
+      "subtitle": "Books of the Berean Standard Bible in song",
+      "theme": "parchment",
+      "motif": "arch",
+      "status_left": "dark",
+      "status_right": "light"
+    },
+    {
+      "id": "02_theater",
+      "headline": "Sing Along with Synced Lyrics",
+      "subtitle": "Full-screen Theater Mode glides with every phrase",
+      "theme": "burgundy",
+      "motif": "arch",
+      "status_left": "light",
+      "status_right": "light"
+    },
+    {
+      "id": "03_album",
+      "headline": "Verse by Verse",
+      "subtitle": "Browse complete books alongside live synced lyrics",
+      "theme": "indigo",
+      "motif": "compass",
+      "status_left": "dark",
+      "status_right": "light"
+    },
+    {
+      "id": "04_cover",
+      "headline": "A Quiet Place to Listen",
+      "subtitle": "Warm, distraction-free book-cover playback",
+      "theme": "olive",
+      "motif": "botanical",
+      "status_left": "dark",
+      "status_right": "light"
+    },
+    {
+      "id": "05_downloads",
+      "headline": "Listen Anywhere Offline",
+      "subtitle": "Download full books with one tap",
+      "theme": "parchment",
+      "motif": "horizon",
+      "status_left": "dark",
+      "status_right": "light"
+    }
+  ]
+}

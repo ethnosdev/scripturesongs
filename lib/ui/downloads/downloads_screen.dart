@@ -67,11 +67,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         }
         final catalog = snapshot.data!;
         Widget buildList(double resolvedBottomPadding) {
+          final safePadding = MediaQuery.paddingOf(context);
+          final baseH = widget.embedded ? 28.0 : 16.0;
           return ListView.builder(
             padding: EdgeInsets.fromLTRB(
-              widget.embedded ? 28 : 16,
+              baseH + safePadding.left,
               widget.embedded ? 28 : 12,
-              widget.embedded ? 28 : 16,
+              baseH + safePadding.right,
               resolvedBottomPadding,
             ),
             itemCount: catalog.collections.length + (widget.embedded ? 1 : 0),

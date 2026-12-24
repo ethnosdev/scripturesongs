@@ -46,3 +46,6 @@ app.*.map.json
 
 # Local lyrics verification audio cache
 tools/.audio_cache/
+
+# Raw intermediate screenshot captures (regenerated via tools/screenshots/generate.sh)
+tools/screenshots/raw/

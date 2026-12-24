@@ -105,7 +105,10 @@ class AlbumDetailScreen extends StatelessWidget {
                       ),
                     ),
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                    child: LayoutBuilder(
+                    child: SafeArea(
+                      top: false,
+                      bottom: false,
+                      child: LayoutBuilder(
                       builder: (context, constraints) {
                         final isWide = constraints.maxWidth >= 520;
                         final cover = BookCoverCard(
@@ -182,6 +185,7 @@ class AlbumDetailScreen extends StatelessWidget {
                         );
                       },
                     ),
+                    ),
                   ),
                 ),
 
@@ -230,28 +234,32 @@ class AlbumDetailScreen extends StatelessWidget {
                         hasTrack: hasFloatingMiniPlayer && currentMedia != null,
                         basePadding: bottomPadding,
                       );
-                      return SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          12,
-                          4,
-                          12,
-                          resolvedBottom,
-                        ),
-                        sliver: SliverList.separated(
-                          itemCount: tracks.length,
-                          separatorBuilder: (_, _) => Divider(
-                            indent: 58,
-                            endIndent: 16,
-                            color: colors.borderSubtle.withValues(alpha: 0.65),
+                      return SliverSafeArea(
+                        top: false,
+                        bottom: false,
+                        sliver: SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            12,
+                            4,
+                            12,
+                            resolvedBottom,
                           ),
-                          itemBuilder: (context, index) {
-                            return _AlbumTrackRow(
-                              track: tracks[index],
-                              index: index,
-                              collectionId: collectionId,
-                              palette: palette,
-                            );
-                          },
+                          sliver: SliverList.separated(
+                            itemCount: tracks.length,
+                            separatorBuilder: (_, _) => Divider(
+                              indent: 58,
+                              endIndent: 16,
+                              color: colors.borderSubtle.withValues(alpha: 0.65),
+                            ),
+                            itemBuilder: (context, index) {
+                              return _AlbumTrackRow(
+                                track: tracks[index],
+                                index: index,
+                                collectionId: collectionId,
+                                palette: palette,
+                              );
+                            },
+                          ),
                         ),
                       );
                     },

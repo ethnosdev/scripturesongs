@@ -120,53 +120,64 @@ class AlbumsHomeScreen extends StatelessWidget {
           ),
 
         // Pinned Favorites shortcut card
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              showTopActions ? 20 : 28,
-              14,
-              showTopActions ? 20 : 28,
-              22,
-            ),
-            child: ValueListenableBuilder<List<Track>>(
-              valueListenable: homeManager.favoritesNotifier,
-              builder: (context, favs, _) {
-                return _FavoritesCard(
-                  count: favs.length,
-                  onTap: () =>
-                      onOpenCollection(BookCoverTheme.favoritesCollectionId),
-                  onQuickPlay: favs.isNotEmpty
-                      ? () => homeManager.playCollection(
-                          BookCoverTheme.favoritesCollectionId,
-                        )
-                      : null,
-                );
-              },
+        SliverSafeArea(
+          top: false,
+          bottom: false,
+          sliver: SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                showTopActions ? 20 : 28,
+                14,
+                showTopActions ? 20 : 28,
+                22,
+              ),
+              child: ValueListenableBuilder<List<Track>>(
+                valueListenable: homeManager.favoritesNotifier,
+                builder: (context, favs, _) {
+                  return _FavoritesCard(
+                    count: favs.length,
+                    onTap: () =>
+                        onOpenCollection(BookCoverTheme.favoritesCollectionId),
+                    onQuickPlay: favs.isNotEmpty
+                        ? () => homeManager.playCollection(
+                            BookCoverTheme.favoritesCollectionId,
+                          )
+                        : null,
+                  );
+                },
+              ),
             ),
           ),
         ),
 
         // Section label
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              showTopActions ? 20 : 28,
-              0,
-              showTopActions ? 20 : 28,
-              14,
-            ),
-            child: Text(
-              'BOOKS OF THE BIBLE',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                letterSpacing: 1.4,
-                color: colors.inkTertiary,
+        SliverSafeArea(
+          top: false,
+          bottom: false,
+          sliver: SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                showTopActions ? 20 : 28,
+                0,
+                showTopActions ? 20 : 28,
+                14,
+              ),
+              child: Text(
+                'BOOKS OF THE BIBLE',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  letterSpacing: 1.4,
+                  color: colors.inkTertiary,
+                ),
               ),
             ),
           ),
         ),
 
         // Responsive Album Grid
-        SliverLayoutBuilder(
+        SliverSafeArea(
+          top: false,
+          bottom: false,
+          sliver: SliverLayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.crossAxisExtent;
             final padH = showTopActions ? 20.0 : 28.0;
@@ -263,6 +274,7 @@ class AlbumsHomeScreen extends StatelessWidget {
               },
             );
           },
+        ),
         ),
       ],
     );
