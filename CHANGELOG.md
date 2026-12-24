@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 - 2026-12-24
+
+- Attempted fix for black screen on Android after restart.
+
 ## 1.3.0 - 2026-12-23
 
 - Added the 1 John album (8 tracks)
