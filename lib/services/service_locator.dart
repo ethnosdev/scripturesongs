@@ -7,6 +7,7 @@ import 'package:scripturesongs/services/lyrics_service.dart';
 import 'package:scripturesongs/services/migration_service.dart';
 import 'package:scripturesongs/services/storage_service.dart';
 import 'package:scripturesongs/services/user_settings.dart';
+import 'package:scripturesongs/services/wakelock_service.dart';
 import 'package:scripturesongs/ui/home/home_manager.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -21,4 +22,5 @@ void setupLocator() {
   getIt.registerLazySingleton<AudioManager>(() => AudioManager());
   getIt.registerLazySingleton<HomeManager>(() => HomeManager());
   getIt.registerLazySingleton<MigrationService>(() => MigrationService());
+  getIt.registerLazySingleton<WakelockService>(() => WakelockService());
 }

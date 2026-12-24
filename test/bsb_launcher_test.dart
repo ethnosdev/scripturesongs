@@ -14,6 +14,7 @@ import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/lyrics_service.dart';
 import 'package:scripturesongs/services/storage_service.dart';
 import 'package:scripturesongs/services/user_settings.dart';
+import 'package:scripturesongs/services/wakelock_service.dart';
 import 'package:scripturesongs/ui/home/home_manager.dart';
 import 'package:scripturesongs/ui/player/now_playing_view.dart';
 import 'package:scripturesongs/ui/theme/app_theme.dart';
@@ -471,6 +472,9 @@ void main() {
       getIt.registerSingleton<AudioManager>(audioManager);
       getIt.registerSingleton<LyricsService>(lyrics);
       getIt.registerSingleton<HomeManager>(home);
+      getIt.registerSingleton<WakelockService>(
+        WakelockService(setEnabled: (_) async {}),
+      );
     }
 
     tearDown(() async {

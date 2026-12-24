@@ -9,6 +9,7 @@ import 'package:scripturesongs/services/bsb_launcher.dart';
 import 'package:scripturesongs/services/download_manager.dart';
 import 'package:scripturesongs/services/lyrics_service.dart';
 import 'package:scripturesongs/services/service_locator.dart';
+import 'package:scripturesongs/services/wakelock_service.dart';
 import 'package:scripturesongs/ui/home/home_manager.dart';
 import 'package:scripturesongs/ui/player/synced_lyrics_view.dart';
 import 'package:scripturesongs/ui/theme/app_theme.dart';
@@ -56,34 +57,87 @@ class NowPlayingView extends StatefulWidget {
   State<NowPlayingView> createState() => _NowPlayingViewState();
 }
 
-class _NowPlayingViewState extends State<NowPlayingView> {
+class _NowPlayingViewState extends State<NowPlayingView>
+    with WidgetsBindingObserver {
   final _homeManager = getIt<HomeManager>();
   final _audioManager = getIt<AudioManager>();
   final _downloadManager = getIt<DownloadManager>();
   final _lyricsService = getIt<LyricsService>();
+  final _wakelockService = getIt<WakelockService>();
 
   NowPlayingMode _preferredMode = NowPlayingMode.lyrics;
   String? _loadedTrackId;
   SyncedLyrics? _lyrics;
   bool _loadingLyrics = false;
+  AppLifecycleState? _lifecycleState;
 
   @override
   void initState() {
     super.initState();
+    _lifecycleState = WidgetsBinding.instance.lifecycleState;
+    WidgetsBinding.instance.addObserver(this);
     _audioManager.currentSongNotifier.addListener(_handleTrackChanged);
+    _audioManager.playButtonNotifier.addListener(_syncWakelock);
     _loadLyricsForCurrent();
   }
 
   @override
+  void didUpdateWidget(covariant NowPlayingView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.presentation != widget.presentation) {
+      _syncWakelock();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycleState = state;
+    _syncWakelock();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _audioManager.playButtonNotifier.removeListener(_syncWakelock);
     _audioManager.currentSongNotifier.removeListener(_handleTrackChanged);
+    _wakelockService.release(this);
     super.dispose();
+  }
+
+  void _syncWakelock() {
+    final isFullScreen =
+        widget.presentation == NowPlayingPresentation.modal ||
+        widget.presentation == NowPlayingPresentation.theater;
+    final isForeground =
+        _lifecycleState == null ||
+        _lifecycleState == AppLifecycleState.resumed;
+    final isPlaying =
+        _audioManager.playButtonNotifier.value == ButtonState.playing;
+    final mediaItem = _audioManager.currentSongNotifier.value;
+    final activeLyrics =
+        (mediaItem != null &&
+            _lyrics != null &&
+            _lyrics!.trackId == mediaItem.id)
+        ? _lyrics
+        : null;
+    final showingLyrics =
+        _preferredMode == NowPlayingMode.lyrics &&
+        activeLyrics != null &&
+        activeLyrics.lines.isNotEmpty;
+
+    if (isFullScreen && isForeground && isPlaying && showingLyrics) {
+      _wakelockService.acquire(this);
+    } else {
+      _wakelockService.release(this);
+    }
   }
 
   void _handleTrackChanged() {
     final nextId = _audioManager.currentSongNotifier.value?.id;
     if (nextId != _loadedTrackId) {
       _loadLyricsForCurrent();
+    } else {
+      _syncWakelock();
     }
   }
 
@@ -96,7 +150,12 @@ class _NowPlayingViewState extends State<NowPlayingView> {
           _lyrics = null;
           _loadingLyrics = false;
         });
+      } else {
+        _loadedTrackId = null;
+        _lyrics = null;
+        _loadingLyrics = false;
       }
+      _syncWakelock();
       return;
     }
 
@@ -105,6 +164,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     if (mounted) {
       setState(() => _loadingLyrics = true);
     }
+    _syncWakelock();
 
     final track = _homeManager.findTrackById(trackId);
     SyncedLyrics? loaded;
@@ -118,6 +178,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       _lyrics = loaded;
       _loadingLyrics = false;
     });
+    _syncWakelock();
   }
 
   @override
@@ -389,6 +450,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                         ? NowPlayingMode.cover
                         : NowPlayingMode.lyrics;
                   });
+                  _syncWakelock();
                 }
               : null,
         ),
