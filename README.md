@@ -1,6 +1,6 @@
 # Scripture Songs
 
-A Flutter app that puts the Berean Standard Bible (BSB) to music with offline playback, typographic book-cover artwork, and synced scrolling lyrics.
+A Flutter app that puts the Berean Standard Bible (BSB) to music with offline playback and synced scrolling lyrics.
 
 ## Documentation
 
