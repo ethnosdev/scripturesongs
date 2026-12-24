@@ -2,6 +2,11 @@
 
 A Flutter app that puts the Berean Standard Bible (BSB) to music with offline playback and synced scrolling lyrics.
 
+## Download
+
+- [App Store (iOS)](https://apps.apple.com/app/scripture-songs/id6758008302)
+- [Google Play (Android)](https://play.google.com/store/apps/details?id=dev.ethnos.scripturesongs)
+
 ## Documentation
 
 - [Adding Songs & Syncing Lyrics](docs/adding-songs-and-lyrics.md) — Step-by-step guide for adding tracks to `assets/catalog.json`, generating initial timings with an AI agent + `stable-ts`, and fine-tuning them in the local Lyrics Sync Studio.
